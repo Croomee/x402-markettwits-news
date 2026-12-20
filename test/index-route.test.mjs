@@ -16,7 +16,7 @@ async function startServer(env) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "x402-index-"));
   const child = spawn(process.execPath, ["server.mjs"], {
     cwd: ROOT, stdio: ["ignore", "pipe", "pipe"],
-    env: { PATH: process.env.PATH, HOST: "127.0.0.1", PORT: String(port), NEWS_FILE: path.join(tmp, "news.jsonl"), ...env },
+    env: { PATH: process.env.PATH, HOST: "127.0.0.1", PORT: String(port), NEWS_AUTOLOAD: "0", NEWS_FILE: path.join(tmp, "news.jsonl"), ...env },
   });
   let log = "";
   child.stdout.on("data", (d) => (log += d));

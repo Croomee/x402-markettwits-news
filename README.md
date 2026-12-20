@@ -98,6 +98,22 @@ Testnet: `X402_NETWORK=eip155:84532` (Base Sepolia, USDC `0x036CbD53842c5426634e
 The server keeps the newest 500 items in memory and appends new ones to `NEWS_FILE` (default `./data/news.jsonl`)
 best-effort; on startup and whenever the file changes it is re-read.
 
+### Server-side loading (autoload)
+By default the server refills itself from the public preview `https://t.me/s/markettwits`: a backfill on startup
+(about 300 posts) and a refresh every 5 minutes for new posts. Russian posts are translated to English with the free
+Google Translate endpoint (no key; machine translation, so quality is below the earlier hand/LLM translations),
+Cyrillic hashtags are mapped to the English hashtags used before, sponsored posts are skipped, and `importance` is
+`high` when the post carries Telegram's ❗️ breaking marker, otherwise `medium`. Items are merged with `POST /ingest`
+and deduped by id (an item already in the store is never overwritten); the 500-item cap applies. Failures of t.me or
+the translator are logged and retried on the next run; they never crash the server. `/health` reports `autoload` status.
+
+| Var | Default | |
+|---|---|---|
+| `NEWS_AUTOLOAD` | enabled | `0` disables server-side loading |
+| `NEWS_AUTOLOAD_INTERVAL_SEC` | `300` | refresh interval (minimum 60) |
+| `NEWS_AUTOLOAD_TARGET` | `300` | posts to backfill on startup (max 500) |
+| `NEWS_AUTOLOAD_CHANNEL` | `markettwits` | public channel to load |
+
 ## Configuration (env)
 | Var | Default | |
 |---|---|---|

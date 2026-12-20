@@ -216,7 +216,7 @@ test("DEV_MODE=1 server serves 200 OK for /ai/summarize and 400 on bad input", a
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "x402-dev-"));
   const child = spawn(process.execPath, ["server.mjs"], {
     cwd: ROOT, stdio: ["ignore", "pipe", "pipe"],
-    env: { PATH: process.env.PATH, HOST: "127.0.0.1", PORT: String(port), DEV_MODE: "1", NEWS_FILE: path.join(tmp, "news.jsonl") },
+    env: { PATH: process.env.PATH, HOST: "127.0.0.1", PORT: String(port), DEV_MODE: "1", NEWS_AUTOLOAD: "0", NEWS_FILE: path.join(tmp, "news.jsonl") },
   });
   t.after(() => child.kill());
   const base = `http://127.0.0.1:${port}`;

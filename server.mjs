@@ -30,6 +30,7 @@ import { priceAlert, parseKeywords, parseMatch, parseSince, newsAlert, parseCurr
   dailyDigest, settleWithin, DIGEST_FX } from "./alerts-logic.mjs";
 import { searchWebInputError, webSearchData, pageTextInputError, pageTextData, cryptoPriceInputError, cryptoPriceData,
   cryptoWhalesInputError, cryptoWhalesData, cryptoFundingInputError, cryptoFundingData, summarizeInputError, summarizeLocal } from "./web-crypto-ai.mjs";
+import { createNewsAutoloader } from "./news-autoload.mjs";
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -135,9 +136,25 @@ const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", true); // behind Render / tunnel: use X-Forwarded-Proto/Host for resource URLs
 
+// Server-side loader: refills the store from t.me/s/markettwits (translated to English) on startup and every few minutes.
+const autoloader = createNewsAutoloader({
+  addItems: (list) => {
+    readNews();
+    const added = [];
+    for (const raw of list) {
+      try { const it = normalize(raw); if (!store.has(it.id)) { store.set(it.id, it); added.push(it); } } catch { /* skip bad item */ }
+    }
+    if (added.length) { persist(added); trim(); }
+    return added.length;
+  },
+  hasId: (id) => { readNews(); return store.has(id); },
+  count: () => { readNews(); return store.size; },
+});
+
 app.get("/health", (_req, res) => {
   const items = readNews();
   res.json({ ok: true, mode: MODE, network: NETWORK, facilitator: FACILITATOR_TYPE, price: PRICE, items: items.length, newest_id: items[0]?.id ?? null, ingest: INGEST_TOKEN ? "enabled" : "disabled",
+    autoload: autoloader.status(),
     proxy_configured: proxyConfig().configured, parser_configured: parserConfigured() }); // never the proxy/parser host or credentials
 });
 
@@ -1641,4 +1658,5 @@ app.get('/.well-known/x402apis.txt', (req, res) => {
   res.send('36U9CD5LHEGwwi26BfMnBG06sV8bjl8l');
 });
 
+autoloader.start();
 app.listen(PORT, HOST, () => console.log(`proxy=${describeProxy(proxyConfig())} x402-news listening on ${HOST}:${PORT} mode=${MODE} network=${NETWORK} facilitator=${FACILITATOR_TYPE} price=${PRICE} payTo=${PAY_TO || "-"} ingest=${INGEST_TOKEN ? "on" : "off"} parser=${parserConfigured() ? "on" : "off"} file=${NEWS_FILE}`));
