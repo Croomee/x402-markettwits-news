@@ -1481,6 +1481,306 @@
           ]
         }
       }
+    },
+    "/search/web": {
+      "get": {
+        "operationId": "searchWeb",
+        "summary": "Web search results: title, url, snippet from public search",
+        "description": "Returns up to 10 web search results (title, url, snippet) via Bing Search RSS with DuckDuckGo HTML and Wikipedia Search fallbacks. 5-minute cache.",
+        "tags": [
+          "web"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Search query (1-200 characters)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Maximum results (default 5, max 10)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 5
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/page/text": {
+      "get": {
+        "operationId": "extractPageText",
+        "summary": "Extract clean main text / markdown from a public web page URL",
+        "description": "Fetches a public http/https URL (with SSRF protection blocking localhost, private, link-local, metadata IPs including after DNS and redirects, 2 MB / 12 s cap) and extracts title, description, and readable markdown text.",
+        "tags": [
+          "web"
+        ],
+        "parameters": [
+          {
+            "name": "url",
+            "required": true,
+            "description": "Public http/https URL to extract main text/markdown from (localhost/private/metadata IPs blocked)",
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "minLength": 8,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "max_chars",
+            "required": false,
+            "description": "Maximum characters to return (default 15000, max 50000)",
+            "schema": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 50000,
+              "default": 15000
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.006"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "6000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/price": {
+      "get": {
+        "operationId": "getCryptoPrice",
+        "summary": "Live crypto price + 24h change, volume and market cap",
+        "description": "Current spot price and 24h percent change for a cryptocurrency (CoinGecko free API primary, with OKX and Kraken public spot fallbacks when rate-limited). 30-second cache.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Crypto ticker or CoinGecko id, e.g. BTC, ETH, SOL, DOGE, PEPE",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,32}$"
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "description": "Quote currency (default usd)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "usd",
+                "eur",
+                "rub",
+                "gbp",
+                "btc",
+                "eth"
+              ],
+              "default": "usd"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.001"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/whales": {
+      "get": {
+        "operationId": "getCryptoWhales",
+        "summary": "Crypto whale activity: largest recent trades, BTC mempool txs & ERC-20 holder stats",
+        "description": "Real public whale/large-flow analytics for a token symbol or ERC-20 contract address: largest recent OKX spot trades with buy/sell USD flow imbalance, largest recent unconfirmed BTC mempool transactions (for BTC via mempool.space), and Ethereum ERC-20 holder/transfer counts (via Ethplorer). Never mocked.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "description": "Crypto symbol (e.g. BTC, ETH, SOL, PEPE) or Ethereum ERC-20 contract address (0x...)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 42
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Maximum large trades / mempool txs to return (default 10, max 20)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/funding": {
+      "get": {
+        "operationId": "getCryptoFunding",
+        "summary": "Perpetual futures funding rate, annualized yield, mark price & open interest",
+        "description": "Live perpetual swap funding rate, annualized rate, next funding time, mark price, and open interest from OKX Public Derivatives API with Kraken Futures fallback. 60-second cache.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Perpetual swap base symbol, e.g. BTC, ETH, SOL, DOGE, XRP",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,15}$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.003"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/ai/summarize": {
+      "get": {
+        "operationId": "summarizeText",
+        "summary": "Fast local extractive text summary and keywords (English & Russian)",
+        "description": "Deterministic local extractive summarizer (no external LLM): ranks sentences by normalized term frequency with lead-position weighting and returns the top 1-10 sentences in original order plus top keywords and compression ratio.",
+        "tags": [
+          "ai"
+        ],
+        "parameters": [
+          {
+            "name": "text",
+            "required": true,
+            "description": "Source text to summarize locally (20-50000 characters, English or Russian)",
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 50000
+            }
+          },
+          {
+            "name": "sentences",
+            "required": false,
+            "description": "Number of key sentences to extract (default 3, max 10)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 3
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.004"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "4000"
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

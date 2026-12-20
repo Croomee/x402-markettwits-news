@@ -39,6 +39,12 @@ Built with Express and the official x402 v2 packages (`@x402/express`, `@x402/co
 | `GET /alerts/news?q=oil,OPEC&since=ID_OR_ISO&match=any` | **x402: $0.002 USDC** | new **high-importance** items matching 1-10 keywords (comma or space separated; `match=any` default, `all` = every keyword) newer than `since`: a news id (same cursor as `/news/since`: `id > since`) or an ISO 8601 time (published after it); default last 24 h. `{triggered, count, items[≤20]:{id, published_at, importance, headline, text_en, source_url, matched}, latest_id, next_since}`; pass `next_since` back on the next poll |
 | `GET /alerts/fx?code=USD&min=75&max=95` | **x402: $0.0015 USDC** | official CBR rate (as `/ru/fx`, RUB per 1 unit) vs a band (`min` and/or `max`): `{triggered, code, rate, min, max, breach:"below_min"|"above_max"|null, distance, date, change_pct}`. Bad code / bounds / min>max → 400 before payment; code not quoted by CBR → 404, cbr.ru down → 502 (neither settled) |
 | `GET /digest/daily?limit=7` | **x402: $0.005 USDC** | daily Russia market digest: `key_rate` (CBR), `fx` (USD/EUR/CNY with change), `fuel` (Rosstat weekly; 8 s budget, **null + note if Rosstat is slow**, call still succeeds), `news.top` (high-importance items of the last 24 h, `limit` 1-20) + `top_topics`, `partial`, `notes`. 502 (not settled) only if both key rate and FX fail |
+| `GET /search/web?q=bitcoin+etf&limit=5` | **x402: $0.005 USDC** | web search results (`title`, `url`, `snippet`) via Bing Search RSS with DuckDuckGo HTML and Wikipedia Search fallbacks (`limit` 1-10, 5 min cache) |
+| `GET /page/text?url=https://example.com` | **x402: $0.006 USDC** | extract clean main text / markdown (`title`, `description`, `text`, `word_count`, `truncated`) from a public http/https URL with SSRF protection (blocks localhost/private/metadata IPs including after DNS and redirects; 2 MB / 12 s cap) |
+| `GET /crypto/price?symbol=BTC&currency=usd` | **x402: $0.001 USDC** | live crypto spot price, 24h change %, volume and market cap (CoinGecko primary, OKX & Kraken public fallbacks; 30 s cache) |
+| `GET /crypto/whales?token=BTC&limit=10` | **x402: $0.005 USDC** | real public whale activity: largest recent OKX spot trades + buy/sell USD flow, BTC mempool txs (mempool.space), and Ethereum ERC-20 holder/transfer stats (Ethplorer) |
+| `GET /crypto/funding?symbol=BTC` | **x402: $0.003 USDC** | perpetual swap funding rate, annualized yield %, next funding time, mark price & open interest (OKX primary, Kraken Futures fallback; 60 s cache) |
+| `GET /ai/summarize?text=...&sentences=3` | **x402: $0.004 USDC** | fast local extractive summary & keywords (no external LLM; English & Russian; `sentences` 1-10) |
 | `GET /admin/product-probe?url=` | `Authorization: Bearer <INGEST_TOKEN>` | diagnostic: same fetch logic without cache, returns result or the per-upstream errors; `&op=compare|monitor|history` or `&op=news-since|news-movers|news-country|news-data-surprises|news-sentiment|news-digest` or `&op=ru-fx|ru-key-rate|moex-quote|moex-index|moex-movers|ru-fuel|tg-latest|tg-search` or `&op=alerts-price|alerts-news|alerts-fx|alerts-digest` (+ that route's params) runs the paid logic without payment and returns `{ok, op, status, ms, body}`; not in OpenAPI |
 | `GET /openapi.json` | free, CORS `*` | OpenAPI 3.1 discovery doc for x402scan / agentcash (network, price, payTo from live config) |
 | `POST /ingest` | `Authorization: Bearer <INGEST_TOKEN>` | one item or an array; dedupe by id; 401 bad token; 404 if `INGEST_TOKEN` unset |
@@ -152,7 +158,7 @@ allow-list). Keep the token secret, rotate it with `--reset-token`, and put it b
 
 ## MCP server (`mcp/`)
 `mcp/` is a separate, publish-ready npm package: **`x402-markettwits-mcp`**. It is a stdio MCP server with one tool
-per paid endpoint (31); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
+per paid endpoint (37); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
 snapshot. Calls are auto-paid with `@x402/fetch` + `@x402/evm` from `X402_PRIVATE_KEY`, capped at
 `X402_MAX_PAYMENT_USD` (default $0.02) per call. See [mcp/README.md](mcp/README.md). It is not part of the Render build
 (the root `npm ci` ignores it).

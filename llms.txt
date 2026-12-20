@@ -24,5 +24,11 @@ MCP: npx -y x402-markettwits-mcp
 - GET /alerts/news?q=oil,OPEC&since=<id or ISO time> — new high-importance news matching keywords since a news id or time ($0.002)
 - GET /alerts/fx?code=USD&min=75&max=95 — official CBR rate outside a min/max band: triggered, rate, breach ($0.0015)
 - GET /digest/daily — daily Russia market digest: CBR key rate, USD/EUR/CNY, Rosstat fuel prices, top news ($0.005)
+- GET /search/web?q=bitcoin+etf&limit=5 — web search results: title, url, snippet ($0.005)
+- GET /page/text?url=https://example.com — extract clean main text / markdown from a public URL with SSRF protection ($0.006)
+- GET /crypto/price?symbol=BTC — live crypto spot price, 24h change, volume and market cap ($0.001)
+- GET /crypto/whales?token=BTC&limit=10 — largest recent OKX spot trades, BTC mempool txs and ERC-20 holder stats ($0.005)
+- GET /crypto/funding?symbol=BTC — perpetual swap funding rate, annualized yield, mark price and open interest ($0.003)
+- GET /ai/summarize?text=...&sentences=3 — fast local extractive summary and keywords, English & Russian ($0.004)
 
-31 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.005 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
+37 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.006 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.

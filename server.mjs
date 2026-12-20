@@ -5,6 +5,7 @@
 //        GET /news/summary/recent ($0.0035), /news/alerts/new ($0.0025), /news/topics/trending ($0.002)
 //        GET /product/info?url= ($0.002)  Wildberries / Ozon product card (502 on upstream failure -> never settled)
 //        GET /alerts/price ($0.0025), /alerts/news ($0.002), /alerts/fx ($0.0015), /digest/daily ($0.005)
+//        GET /search/web ($0.005), /page/text ($0.006), /crypto/price ($0.001), /crypto/whales ($0.005), /crypto/funding ($0.003), /ai/summarize ($0.004)
 // Admin: POST /ingest  (Authorization: Bearer <INGEST_TOKEN>)
 import express from "express";
 import fs from "node:fs";
@@ -27,6 +28,8 @@ import { parseIsoDate, parseCodes, parseTicker, parseIndexCodes, getFx, getKeyRa
 import { normalizeChannel, parseChannelList, channelLatest, channelSearch } from "./tg.mjs";
 import { priceAlert, parseKeywords, parseMatch, parseSince, newsAlert, parseCurrency, parseBound, fxAlertInputError, fxAlert,
   dailyDigest, settleWithin, DIGEST_FX } from "./alerts-logic.mjs";
+import { searchWebInputError, webSearchData, pageTextInputError, pageTextData, cryptoPriceInputError, cryptoPriceData,
+  cryptoWhalesInputError, cryptoWhalesData, cryptoFundingInputError, cryptoFundingData, summarizeInputError, summarizeLocal } from "./web-crypto-ai.mjs";
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -488,6 +491,46 @@ const DAILY_DIGEST_OUTPUT_SCHEMA = { type: "object", required: ["date", "partial
   news: { type: "object", properties: { window_hours: INT, high_count_24h: INT, fallback: { type: "boolean" },
     top: { type: "array", items: BRIEF_SCHEMA }, top_topics: TOPIC_COUNT_SCHEMA } },
   notes: { type: "array", items: STR }, sources: { type: "object" } } };
+// ---------- web search, page extraction, crypto data & local AI summarize ----------
+const WEB_Q_PARAM = { type: "string", minLength: 1, maxLength: 200, description: "Search query (1-200 characters)" };
+const WEB_LIMIT_PARAM = { type: "integer", minimum: 1, maximum: 10, default: 5, description: "Maximum results (default 5, max 10)" };
+const PAGE_URL_PARAM = { type: "string", format: "uri", minLength: 8, maxLength: 2048, description: "Public http/https URL to extract main text/markdown from (localhost/private/metadata IPs blocked)" };
+const PAGE_MAX_CHARS_PARAM = { type: "integer", minimum: 200, maximum: 50000, default: 15000, description: "Maximum characters to return (default 15000, max 50000)" };
+const CRYPTO_SYMBOL_PARAM = { type: "string", pattern: "^[A-Za-z0-9-]{1,32}$", description: "Crypto ticker or CoinGecko id, e.g. BTC, ETH, SOL, DOGE, PEPE" };
+const CRYPTO_CURRENCY_PARAM = { type: "string", enum: ["usd", "eur", "rub", "gbp", "btc", "eth"], default: "usd", description: "Quote currency (default usd)" };
+const WHALE_TOKEN_PARAM = { type: "string", minLength: 1, maxLength: 42, description: "Crypto symbol (e.g. BTC, ETH, SOL, PEPE) or Ethereum ERC-20 contract address (0x...)" };
+const WHALE_LIMIT_PARAM = { type: "integer", minimum: 1, maximum: 20, default: 10, description: "Maximum large trades / mempool txs to return (default 10, max 20)" };
+const FUNDING_SYMBOL_PARAM = { type: "string", pattern: "^[A-Za-z0-9]{1,15}$", description: "Perpetual swap base symbol, e.g. BTC, ETH, SOL, DOGE, XRP" };
+const SUMMARIZE_TEXT_PARAM = { type: "string", minLength: 20, maxLength: 50000, description: "Source text to summarize locally (20-50000 characters, English or Russian)" };
+const SUMMARIZE_SENTENCES_PARAM = { type: "integer", minimum: 1, maximum: 10, default: 3, description: "Number of key sentences to extract (default 3, max 10)" };
+
+const WEB_SEARCH_OUTPUT_SCHEMA = { type: "object", required: ["query", "count", "results", "source", "fetched_at"], properties: {
+  query: STR, count: INT,
+  results: { type: "array", items: { type: "object", required: ["title", "url", "snippet"], properties: {
+    title: STR, url: { type: "string", format: "uri" }, snippet: STR, published: STR } } },
+  ...META_PROPS } };
+const PAGE_TEXT_OUTPUT_SCHEMA = { type: "object", required: ["url", "final_url", "text", "word_count", "char_count", "truncated", "fetched_at"], properties: {
+  url: { type: "string", format: "uri" }, final_url: { type: "string", format: "uri" }, title: STRN, description: STRN,
+  content_type: STR, text: STR, word_count: INT, char_count: INT, full_char_count: INT, truncated: { type: "boolean" },
+  cached: { type: "boolean" }, fetched_at: { type: "string", format: "date-time" } } };
+const CRYPTO_PRICE_OUTPUT_SCHEMA = { type: "object", required: ["symbol", "currency", "price", "source", "fetched_at"], properties: {
+  symbol: STR, coingecko_id: STRN, currency: STR, price: NUM, change_24h_pct: NUMN, high_24h: NUMN, low_24h: NUMN,
+  volume_24h: NUMN, market_cap: NUMN, ...META_PROPS } };
+const CRYPTO_WHALES_OUTPUT_SCHEMA = { type: "object", required: ["token", "data_type", "note", "large_trades", "sources", "fetched_at"], properties: {
+  token: STR, symbol: STRN, data_type: STR, note: STR,
+  whale_flow: { type: ["object", "null"], properties: { sampled_trades: INT, total_volume_usd: NUM, buy_volume_usd: NUM, sell_volume_usd: NUM, net_flow_usd: NUM, buy_share_pct: NUMN, largest_trade_usd: NUM } },
+  large_trades: { type: "array", items: { type: "object", properties: { trade_id: STR, side: STR, price: NUM, size: NUM, usd_value: NUM, timestamp: { type: "string", format: "date-time" } } } },
+  mempool_txs: { type: "array", items: { type: "object", properties: { txid: STR, btc_value: NUM, est_usd_value: NUM, fee_sats: INT, vsize: INT } } },
+  onchain_token_info: { type: "object", properties: { chain: STR, address: STR, name: STRN, symbol: STRN, holders_count: INTN, transfers_count: INTN, txs_count: INTN, price_usd: NUMN, market_cap_usd: NUMN, volume_24h_usd: NUMN } },
+  sources: { type: "array", items: STR }, cached: { type: "boolean" }, fetched_at: { type: "string", format: "date-time" } } };
+const CRYPTO_FUNDING_OUTPUT_SCHEMA = { type: "object", required: ["symbol", "exchange", "instrument", "funding_rate", "funding_rate_pct", "source", "fetched_at"], properties: {
+  symbol: STR, exchange: STR, instrument: STR, funding_rate: NUM, funding_rate_pct: NUM, annualized_rate_pct: NUM,
+  funding_interval_hours: INT, next_funding_rate: NUMN, next_funding_time: STRN, mark_price: NUMN,
+  open_interest_usd: NUMN, open_interest_base: NUMN, ...META_PROPS } };
+const AI_SUMMARIZE_OUTPUT_SCHEMA = { type: "object", required: ["summary", "sentences", "keywords", "original_sentences", "returned_sentences", "original_chars", "summary_chars", "compression_ratio", "method"], properties: {
+  summary: STR, sentences: { type: "array", items: STR }, keywords: { type: "array", items: STR },
+  original_sentences: INT, returned_sentences: INT, original_chars: INT, summary_chars: INT,
+  compression_ratio: NUM, method: STR } };
 const EX_T = "2026-10-20T12:20:00Z";
 const PAID_ROUTES = [
   { path: "/news/latest", operationId: "getLatestNews", summary: "Latest translated MarketTwits news (newest first)",
@@ -810,6 +853,69 @@ const PAID_ROUTES = [
       fuel: { as_of: "2026-10-12", unit: "RUB per litre", prices: [{ fuel: "ai92", price: 74.71, change: -0.01, change_pct: -0.01 }] },
       news: { window_hours: 24, high_count_24h: 70, fallback: false, top: [EX_BRIEF], top_topics: [{ topic: "Ukraine", count: 12 }] } },
     extraResponses: DATA_502("cbr.ru (both key rate and FX)") },
+  { path: "/search/web", operationId: "searchWeb", price: "$0.005", tags: ["web"],
+    summary: "Web search results: title, url, snippet from public search",
+    description: "Returns up to 10 web search results (title, url, snippet) via Bing Search RSS with DuckDuckGo HTML and Wikipedia Search fallbacks. 5-minute cache.",
+    params: { q: WEB_Q_PARAM, limit: WEB_LIMIT_PARAM }, required: ["q"], badRequest: true,
+    example: { q: "bitcoin etf", limit: 5 },
+    badRequestText: "q missing (with a payment attached), empty, or > 200 chars; limit not an integer 1..10. Returned before payment.",
+    outputSchema: WEB_SEARCH_OUTPUT_SCHEMA, ok200: "Web search results",
+    outputExample: { query: "bitcoin etf", count: 1, results: [{ title: "Bitcoin ETFs Overview", url: "https://example.com/bitcoin-etf", snippet: "Spot Bitcoin ETFs..." }],
+      source: "Bing Search RSS (bing.com)", cached: false, fetched_at: "2026-12-20T16:00:00Z" },
+    extraResponses: DATA_502("web search upstreams") },
+  { path: "/page/text", operationId: "extractPageText", price: "$0.006", tags: ["web"],
+    summary: "Extract clean main text / markdown from a public web page URL",
+    description: "Fetches a public http/https URL (with SSRF protection blocking localhost, private, link-local, metadata IPs including after DNS and redirects, 2 MB / 12 s cap) and extracts title, description, and readable markdown text.",
+    params: { url: PAGE_URL_PARAM, max_chars: PAGE_MAX_CHARS_PARAM }, required: ["url"], badRequest: true,
+    example: { url: "https://example.com", max_chars: 15000 },
+    badRequestText: "url missing (with a payment attached), invalid, non-http(s), or resolves to a blocked private/local IP; max_chars not 200..50000. Returned before payment.",
+    outputSchema: PAGE_TEXT_OUTPUT_SCHEMA, ok200: "Extracted page text / markdown",
+    outputExample: { url: "https://example.com/", final_url: "https://example.com/", title: "Example Domain", description: null, content_type: "text/html",
+      text: "This domain is for use in documentation examples...", word_count: 25, char_count: 145, full_char_count: 145, truncated: false, cached: false, fetched_at: "2026-12-20T16:00:00Z" },
+    extraResponses: { ...NOT_FOUND_404("Target page returned HTTP 404."), ...DATA_502("target URL") } },
+  { path: "/crypto/price", operationId: "getCryptoPrice", price: "$0.001", tags: ["crypto"],
+    summary: "Live crypto price + 24h change, volume and market cap",
+    description: "Current spot price and 24h percent change for a cryptocurrency (CoinGecko free API primary, with OKX and Kraken public spot fallbacks when rate-limited). 30-second cache.",
+    params: { symbol: CRYPTO_SYMBOL_PARAM, currency: CRYPTO_CURRENCY_PARAM }, required: ["symbol"], badRequest: true,
+    example: { symbol: "BTC", currency: "usd" },
+    badRequestText: "symbol missing (with a payment attached) or invalid; currency not in usd|eur|rub|gbp|btc|eth. Returned before payment.",
+    outputSchema: CRYPTO_PRICE_OUTPUT_SCHEMA, ok200: "Crypto spot price and 24h change",
+    outputExample: { symbol: "BTC", coingecko_id: "bitcoin", currency: "USD", price: 46368, change_24h_pct: -1.707, volume_24h: 18500000000, market_cap: 915000000000,
+      source: "CoinGecko (api.coingecko.com)", cached: false, fetched_at: "2026-12-20T16:00:00Z" },
+    extraResponses: { ...NOT_FOUND_404("Crypto symbol not found."), ...DATA_502("CoinGecko / OKX / Kraken") } },
+  { path: "/crypto/whales", operationId: "getCryptoWhales", price: "$0.005", tags: ["crypto"],
+    summary: "Crypto whale activity: largest recent trades, BTC mempool txs & ERC-20 holder stats",
+    description: "Real public whale/large-flow analytics for a token symbol or ERC-20 contract address: largest recent OKX spot trades with buy/sell USD flow imbalance, largest recent unconfirmed BTC mempool transactions (for BTC via mempool.space), and Ethereum ERC-20 holder/transfer counts (via Ethplorer). Never mocked.",
+    params: { token: WHALE_TOKEN_PARAM, limit: WHALE_LIMIT_PARAM }, required: ["token"], badRequest: true,
+    example: { token: "BTC", limit: 10 },
+    badRequestText: "token missing (with a payment attached) or invalid symbol/address; limit not 1..20. Returned before payment.",
+    outputSchema: CRYPTO_WHALES_OUTPUT_SCHEMA, ok200: "Real public whale trades, mempool txs, and/or ERC-20 holder stats",
+    outputExample: { token: "BTC", symbol: "BTC", data_type: "large_spot_trades+btc_mempool_txs", note: "Real public market/on-chain data: top 10 largest recent spot trades on OKX (BTC-USDT); largest recent unconfirmed BTC mempool transactions.",
+      whale_flow: { sampled_trades: 500, total_volume_usd: 185420.5, buy_volume_usd: 102300.2, sell_volume_usd: 83120.3, net_flow_usd: 19179.9, buy_share_pct: 55.17, largest_trade_usd: 24500 },
+      large_trades: [{ trade_id: "1109774153", side: "buy", price: 46380, size: 0.52, usd_value: 24117.6, timestamp: "2026-12-20T16:00:00Z" }],
+      sources: ["OKX Spot Trades (okx.com, BTC-USDT)", "Mempool.space (mempool.space/api/mempool/recent)"], cached: false, fetched_at: "2026-12-20T16:00:00Z" },
+    extraResponses: { ...NOT_FOUND_404("Token or ERC-20 contract not found."), ...DATA_502("OKX / Mempool.space / Ethplorer") } },
+  { path: "/crypto/funding", operationId: "getCryptoFunding", price: "$0.003", tags: ["crypto"],
+    summary: "Perpetual futures funding rate, annualized yield, mark price & open interest",
+    description: "Live perpetual swap funding rate, annualized rate, next funding time, mark price, and open interest from OKX Public Derivatives API with Kraken Futures fallback. 60-second cache.",
+    params: { symbol: FUNDING_SYMBOL_PARAM }, required: ["symbol"], badRequest: true,
+    example: { symbol: "BTC" },
+    badRequestText: "symbol missing (with a payment attached) or invalid. Returned before payment.",
+    outputSchema: CRYPTO_FUNDING_OUTPUT_SCHEMA, ok200: "Perpetual swap funding rate and derivatives metrics",
+    outputExample: { symbol: "BTC", exchange: "OKX", instrument: "BTC-USDT-SWAP", funding_rate: 0.000044, funding_rate_pct: 0.0044, annualized_rate_pct: 4.82,
+      funding_interval_hours: 8, next_funding_rate: null, next_funding_time: "2026-12-21T00:00:00.000Z", mark_price: 46385.8,
+      open_interest_usd: 1437443940.98, open_interest_base: 30995.43, source: "OKX Public Derivatives API (okx.com)", cached: false, fetched_at: "2026-12-20T16:00:00Z" },
+    extraResponses: { ...NOT_FOUND_404("Perpetual swap not found on OKX or Kraken Futures."), ...DATA_502("OKX / Kraken Futures") } },
+  { path: "/ai/summarize", operationId: "summarizeText", price: "$0.004", tags: ["ai"],
+    summary: "Fast local extractive text summary and keywords (English & Russian)",
+    description: "Deterministic local extractive summarizer (no external LLM): ranks sentences by normalized term frequency with lead-position weighting and returns the top 1-10 sentences in original order plus top keywords and compression ratio.",
+    params: { text: SUMMARIZE_TEXT_PARAM, sentences: SUMMARIZE_SENTENCES_PARAM }, required: ["text"], badRequest: true,
+    example: { text: "Bitcoin surged past previous highs today as institutional inflows accelerated across spot ETFs. Analysts noted strong demand from pension funds. Trading volumes reached monthly records across major exchanges.", sentences: 2 },
+    badRequestText: "text missing (with a payment attached), < 20 chars, or > 50000 chars; sentences not an integer 1..10. Returned before payment.",
+    outputSchema: AI_SUMMARIZE_OUTPUT_SCHEMA, ok200: "Extractive summary, selected sentences, and keywords",
+    outputExample: { summary: "Bitcoin surged past previous highs today as institutional inflows accelerated across spot ETFs. Trading volumes reached monthly records across major exchanges.",
+      sentences: ["Bitcoin surged past previous highs today as institutional inflows accelerated across spot ETFs.", "Trading volumes reached monthly records across major exchanges."],
+      keywords: ["bitcoin", "etfs", "inflows", "volumes"], original_sentences: 3, returned_sentences: 2, original_chars: 198, summary_chars: 158, compression_ratio: 0.798, method: "local_extractive_tf" } },
 ];
 const routePrice = (r) => r.price || PRICE;
 const LIST_OUTPUT_SCHEMA = (itemSchema) => ({
@@ -862,7 +968,7 @@ app.get("/openapi.json", async (req, res) => {
         "central banks, oil/commodities, geopolitics, equities and crypto. Items are tagged high/medium importance and " +
         "updated every few minutes. Ideal for trading bots and news agents. Also sells Russian market data (CBR FX and key rate, " +
         "MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram channel reading/search and Wildberries/Ozon product data.",
-      "x-guidance": `Thirty-one paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
+      "x-guidance": `Thirty-seven paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
         `${paid ? `, payTo ${PAY_TO}` : ""}). Feed endpoints, ${PRICE} each: ` +
         `GET /news/latest?limit=N - full feed (high+medium), use for polling/monitoring all market news. ` +
         `GET /news/important?limit=N - only importance=high, use when you want market-moving headlines only. ` +
@@ -910,6 +1016,12 @@ app.get("/openapi.json", async (req, res) => {
         `matching the keywords since an item id (as /news/since) or ISO time (default 24h): {triggered, count, items, next_since}; ` +
         `GET /alerts/fx?code=USD&min=75&max=95 ($0.0015) - official CBR rate vs a band: {triggered, rate, breach below_min|above_max|null, date}; ` +
         `GET /digest/daily?limit=7 ($0.005) - CBR key rate, USD/EUR/CNY, Rosstat fuel (null with a note if Rosstat is slow) and top high news of 24h. ` +
+        `Web, crypto & local AI: GET /search/web?q=QUERY&limit=5 ($0.005) - web search results (title, url, snippet); ` +
+        `GET /page/text?url=URL&max_chars=15000 ($0.006) - clean markdown/text extraction from a public URL (SSRF-protected); ` +
+        `GET /crypto/price?symbol=BTC&currency=usd ($0.001) - live crypto spot price + 24h change; ` +
+        `GET /crypto/whales?token=BTC&limit=10 ($0.005) - largest recent spot trades, BTC mempool txs & ERC-20 holder stats; ` +
+        `GET /crypto/funding?symbol=BTC ($0.003) - perp funding rate, annualized yield, mark price & open interest; ` +
+        `GET /ai/summarize?text=TEXT&sentences=3 ($0.004) - fast local extractive summary & keywords (no external LLM). ` +
         `Free: GET / (service index with the full price list), GET /news/sample (one truncated item), GET /health.`,
       contact: { email: "whale2003@proton.me" },
     },
@@ -1154,6 +1266,37 @@ app.get("/alerts/fx", (req, res, next) => {
   return e ? res.status(400).json({ error: e }) : next();
 });
 app.get("/digest/daily", numCheck("limit", DIGEST_LIMIT));
+// /search/web, /page/text, /crypto/*, /ai/summarize: invalid input -> 400 before payment; nothing given and no payment -> 402 (x402scan probes).
+app.get("/search/web", (req, res, next) => {
+  if (!anyPresent(req, ["q", "limit"]) && !hasPayment(req)) return next();
+  const e = searchWebInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/page/text", (req, res, next) => {
+  if (!anyPresent(req, ["url", "max_chars"]) && !hasPayment(req)) return next();
+  const e = pageTextInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/crypto/price", (req, res, next) => {
+  if (!anyPresent(req, ["symbol", "currency"]) && !hasPayment(req)) return next();
+  const e = cryptoPriceInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/crypto/whales", (req, res, next) => {
+  if (!anyPresent(req, ["token", "limit"]) && !hasPayment(req)) return next();
+  const e = cryptoWhalesInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/crypto/funding", (req, res, next) => {
+  if (!anyPresent(req, ["symbol"]) && !hasPayment(req)) return next();
+  const e = cryptoFundingInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/ai/summarize", (req, res, next) => {
+  if (!anyPresent(req, ["text", "sentences"]) && !hasPayment(req)) return next();
+  const e = summarizeInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
 app.get("/admin/proxy-check", async (req, res) => {
   if (!INGEST_TOKEN) return res.status(404).json({ error: "disabled" });
   if (!tokenOk(req.get("authorization"))) return res.status(401).json({ error: "unauthorized" });
@@ -1168,6 +1311,7 @@ app.get("/admin/product-probe", async (req, res) => {
   if (dataSpec) { const [status, body] = await runDataOp(dataSpec, req.query); return res.json({ ok: status === 200, op, status, ms: Date.now() - t, body }); }
   if (op.startsWith("news-") && NEWS_OPS[op.slice(5)]) { const [status, body] = NEWS_OPS[op.slice(5)](req.query); return res.json({ ok: status === 200, op, status, ms: Date.now() - t, body }); }
   if (op.startsWith("alerts-") && ALERT_OPS[op.slice(7)]) { const [status, body] = await ALERT_OPS[op.slice(7)](req.query); return res.json({ ok: status === 200, op, status, ms: Date.now() - t, body }); }
+  if (op.startsWith("extra-") && EXTRA_OPS[op.slice(6)]) { const [status, body] = await EXTRA_OPS[op.slice(6)](req.query); return res.json({ ok: status === 200, op, status, ms: Date.now() - t, body }); }
   if (PRODUCT_OPS[op]) { const [status, body] = await PRODUCT_OPS[op](req.query); return res.json({ ok: status === 200, op, status, ms: Date.now() - t, body }); }
   const p = parseProductUrl(req.query.url);
   if (p.error) return res.status(400).json({ error: p.error });
@@ -1442,6 +1586,32 @@ app.get("/alerts/price", async (req, res) => { const [status, body] = await ALER
 app.get("/alerts/news", async (req, res) => { const [status, body] = await ALERT_OPS.news(req.query); res.status(status).json(body); });
 app.get("/alerts/fx", async (req, res) => { const [status, body] = await ALERT_OPS.fx(req.query); res.status(status).json(body); });
 app.get("/digest/daily", async (req, res) => { const [status, body] = await ALERT_OPS.digest(req.query); res.status(status).json(body); });
+
+// ---------- /search/web, /page/text, /crypto/price, /crypto/whales, /crypto/funding, /ai/summarize ----------
+async function runExtra(errFn, fn, q, label) {
+  const e = errFn(q);
+  if (e) return [400, { error: e }];
+  try { return [200, await fn(q)]; } catch (err) {
+    if (err.statusCode === 400) return [400, { error: err.message }];
+    if (err.name === "NotFoundError") return [404, { error: "not_found", detail: err.detail || err.message }];
+    console.error(`[extra] ${label} failed:`, err.detail || err.message);
+    return [502, { error: "upstream_unavailable", detail: err.detail || err.message }];
+  }
+}
+const EXTRA_OPS = {
+  "search-web": (q) => runExtra(searchWebInputError, webSearchData, q, "search-web"),
+  "page-text": (q) => runExtra(pageTextInputError, pageTextData, q, "page-text"),
+  "crypto-price": (q) => runExtra(cryptoPriceInputError, cryptoPriceData, q, "crypto-price"),
+  "crypto-whales": (q) => runExtra(cryptoWhalesInputError, cryptoWhalesData, q, "crypto-whales"),
+  "crypto-funding": (q) => runExtra(cryptoFundingInputError, cryptoFundingData, q, "crypto-funding"),
+  "ai-summarize": (q) => runExtra(summarizeInputError, summarizeLocal, q, "ai-summarize"),
+};
+app.get("/search/web", async (req, res) => { const [status, body] = await EXTRA_OPS["search-web"](req.query); res.status(status).json(body); });
+app.get("/page/text", async (req, res) => { const [status, body] = await EXTRA_OPS["page-text"](req.query); res.status(status).json(body); });
+app.get("/crypto/price", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-price"](req.query); res.status(status).json(body); });
+app.get("/crypto/whales", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-whales"](req.query); res.status(status).json(body); });
+app.get("/crypto/funding", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-funding"](req.query); res.status(status).json(body); });
+app.get("/ai/summarize", async (req, res) => { const [status, body] = await EXTRA_OPS["ai-summarize"](req.query); res.status(status).json(body); });
 
 
 app.get('/agents.json', async (req, res) => {

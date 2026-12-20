@@ -30,7 +30,7 @@ async function startServer(env) {
   throw new Error(`server did not start: ${log}`);
 }
 
-test("GET / is free JSON with 31 prices from the paid route table; paid routes still 402", async (t) => {
+test("GET / is free JSON with 37 prices from the paid route table; paid routes still 402", async (t) => {
   // paid mode against a local stub facilitator that only answers /supported (no verify/settle happens for unpaid requests)
   const fac = http.createServer((req, res) => {
     res.setHeader("content-type", "application/json");
@@ -55,8 +55,8 @@ test("GET / is free JSON with 31 prices from the paid route table; paid routes s
   assert.equal(body.links.x402scan, "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d");
   assert.equal(body.links.mcp.package, "x402-markettwits-mcp");
   assert.equal(body.links.mcp.install, "npx -y x402-markettwits-mcp");
-  assert.equal(body.prices.length, 31);
-  assert.equal(body.paid_endpoints, 31);
+  assert.equal(body.prices.length, 37);
+  assert.equal(body.paid_endpoints, 37);
   const byPath = Object.fromEntries(body.prices.map((p) => [p.path, p]));
   assert.equal(byPath["/ru/fx"].price_usd, "0.001");
   assert.equal(byPath["/news/latest"].price_usd, "0.0015");
@@ -70,7 +70,7 @@ test("GET / is free JSON with 31 prices from the paid route table; paid routes s
   // price list matches the OpenAPI paid operations exactly (single source)
   const spec = await (await fetch(`${base}/openapi.json`)).json();
   const paidOps = Object.entries(spec.paths).filter(([, it]) => it.get?.["x-payment-info"]);
-  assert.equal(paidOps.length, 31);
+  assert.equal(paidOps.length, 37);
   for (const [p, it] of paidOps) assert.equal(byPath[p].price_usd, it.get["x-payment-info"].price.amount, p);
   assert.ok(spec.paths["/"], "free op documented");
   assert.equal(spec.paths["/"].get["x-payment-info"], undefined);
@@ -80,7 +80,8 @@ test("GET / is free JSON with 31 prices from the paid route table; paid routes s
   assert.equal((await fetch(`${base}/health`)).status, 200);
 
   // alerts + daily digest: 402 challenge with the right USDC amount (6 decimals) and bazaar metadata; bad params -> 400 before payment
-  const NEW = { "/alerts/price": ["0.0025", "2500"], "/alerts/news": ["0.002", "2000"], "/alerts/fx": ["0.0015", "1500"], "/digest/daily": ["0.005", "5000"] };
+  const NEW = { "/alerts/price": ["0.0025", "2500"], "/alerts/news": ["0.002", "2000"], "/alerts/fx": ["0.0015", "1500"], "/digest/daily": ["0.005", "5000"],
+    "/search/web": ["0.005", "5000"], "/page/text": ["0.006", "6000"], "/crypto/price": ["0.001", "1000"], "/crypto/whales": ["0.005", "5000"], "/crypto/funding": ["0.003", "3000"], "/ai/summarize": ["0.004", "4000"] };
   for (const [p, [usd, amount]] of Object.entries(NEW)) {
     assert.equal(byPath[p].price_usd, usd, p);
     const op = spec.paths[p].get;
@@ -101,6 +102,12 @@ test("GET / is free JSON with 31 prices from the paid route table; paid routes s
     "/alerts/news?q=", "/alerts/news?q=oil&since=yesterday", "/alerts/news?q=oil&match=some", "/alerts/news?since=389000",
     "/alerts/fx?code=US&min=1", "/alerts/fx?code=USD", "/alerts/fx?code=USD&min=90&max=80", "/alerts/fx?code=RUB&max=1", "/alerts/fx?min=70",
     "/digest/daily?limit=abc",
+    "/search/web?q=", "/search/web?q=btc&limit=99",
+    "/page/text?url=http://127.0.0.1", "/page/text?url=http://169.254.169.254/latest/meta-data/", "/page/text?url=file:///etc/passwd", "/page/text?url=https://localhost:3000",
+    "/crypto/price?symbol=", "/crypto/price?symbol=BTC&currency=xyz",
+    "/crypto/whales?token=", "/crypto/whales?token=BTC&limit=50",
+    "/crypto/funding?symbol=",
+    "/ai/summarize?text=too+short", "/ai/summarize?text=This+is+a+valid+length+sentence+for+testing.&sentences=99",
   ];
   for (const u of bad) {
     const rb = await fetch(`${base}${u}`);
@@ -109,10 +116,11 @@ test("GET / is free JSON with 31 prices from the paid route table; paid routes s
     assert.ok((await rb.json()).error, u);
   }
   // valid params without payment -> 402; missing required params WITH a payment attached -> 400 (never charged)
-  for (const u of [`/alerts/price?url=${WB}&target_price=1500`, "/alerts/news?q=oil,OPEC&since=389000", "/alerts/fx?code=USD&min=75&max=95", "/digest/daily?limit=5"]) {
+  for (const u of [`/alerts/price?url=${WB}&target_price=1500`, "/alerts/news?q=oil,OPEC&since=389000", "/alerts/fx?code=USD&min=75&max=95", "/digest/daily?limit=5",
+    "/search/web?q=bitcoin", "/page/text?url=https://example.com", "/crypto/price?symbol=BTC", "/crypto/whales?token=BTC", "/crypto/funding?symbol=BTC", "/ai/summarize?text=" + encodeURIComponent("Bitcoin surged today as institutional ETF inflows accelerated rapidly.")]) {
     assert.equal((await fetch(`${base}${u}`)).status, 402, u);
   }
-  for (const p of ["/alerts/price", "/alerts/news", "/alerts/fx"]) {
+  for (const p of ["/alerts/price", "/alerts/news", "/alerts/fx", "/search/web", "/page/text", "/crypto/price", "/crypto/whales", "/crypto/funding", "/ai/summarize"]) {
     assert.equal((await fetch(`${base}${p}`, { headers: { "payment-signature": "e30=" } })).status, 400, p);
   }
 });

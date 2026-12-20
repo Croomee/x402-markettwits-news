@@ -14,9 +14,9 @@
     "network": "eip155:8453",
     "protocol": "x402",
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
-    "range_usd": "0.001-0.005"
+    "range_usd": "0.001-0.006"
   },
-  "paid_endpoints": 31,
+  "paid_endpoints": 37,
   "endpoints": [
     {
       "method": "GET",
@@ -203,6 +203,42 @@
       "path": "/digest/daily",
       "price_usd": "0.005",
       "description": "Daily Russia market digest: key rate, USD/EUR/CNY, fuel prices, top news"
+    },
+    {
+      "method": "GET",
+      "path": "/search/web",
+      "price_usd": "0.005",
+      "description": "Web search results: title, url, snippet from public search"
+    },
+    {
+      "method": "GET",
+      "path": "/page/text",
+      "price_usd": "0.006",
+      "description": "Extract clean main text / markdown from a public web page URL"
+    },
+    {
+      "method": "GET",
+      "path": "/crypto/price",
+      "price_usd": "0.001",
+      "description": "Live crypto price + 24h change, volume and market cap"
+    },
+    {
+      "method": "GET",
+      "path": "/crypto/whales",
+      "price_usd": "0.005",
+      "description": "Crypto whale activity: largest recent trades, BTC mempool txs & ERC-20 holder stats"
+    },
+    {
+      "method": "GET",
+      "path": "/crypto/funding",
+      "price_usd": "0.003",
+      "description": "Perpetual futures funding rate, annualized yield, mark price & open interest"
+    },
+    {
+      "method": "GET",
+      "path": "/ai/summarize",
+      "price_usd": "0.004",
+      "description": "Fast local extractive text summary and keywords (English & Russian)"
     }
   ],
   "tags": [
@@ -218,7 +254,12 @@
     "x402",
     "market-data",
     "alerts",
-    "digest"
+    "digest",
+    "web-search",
+    "crypto",
+    "derivatives",
+    "whales",
+    "ai-summarize"
   ],
   "x402scan": "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d",
   "repository": "https://github.com/Croomee/x402-markettwits-news"
