@@ -4,7 +4,7 @@ MCP server (stdio) for the pay-per-call **x402-markettwits-news** API: MarketTwi
 Russian market data (Bank of Russia FX and key rate, MOEX quotes, indices and movers, Rosstat fuel prices),
 public Telegram channels and Wildberries product prices.
 
-Every API endpoint is one MCP tool (37 tools). Each call costs a fixed **$0.001–$0.006 in USDC on Base**, paid
+Every API endpoint is one MCP tool (46 tools). Each call costs a fixed **$0.001–$0.006 in USDC on Base**, paid
 automatically through [x402](https://x402.org) from a wallet you configure. Only successful responses are charged;
 invalid parameters (400), not found (404) and upstream failures (502) are free.
 
@@ -83,6 +83,14 @@ docker run -i --rm -e X402_PRIVATE_KEY x402-markettwits-mcp
 | `search_web` / `extract_page_text` | `/search/web`, `/page/text` (web search & SSRF-safe text extraction) | $0.005 / $0.006 |
 | `get_crypto_price` / `get_crypto_whales` / `get_crypto_funding` | `/crypto/price`, `/crypto/whales`, `/crypto/funding` | $0.001 / $0.005 / $0.003 |
 | `summarize_text` | `/ai/summarize` (local extractive summary & keywords) | $0.004 |
+| `get_prediction_markets` | `/predict/markets` (Polymarket / Kalshi events with implied probabilities) | $0.005 |
+| `get_stock_quote` / `get_stock_history` | `/stocks/quote`, `/stocks/history` (Yahoo Finance quote & candles) | $0.005 / $0.005 |
+| `get_sec_filings` | `/sec/filings` (latest SEC EDGAR filings with links) | $0.005 |
+| `get_crypto_derivatives` | `/crypto/derivatives` (open interest, long/short, liquidations, funding history) | $0.004 |
+| `get_crypto_sentiment` | `/crypto/sentiment` (Fear & Greed index, trending coins) | $0.002 |
+| `get_crypto_dex_pairs` | `/crypto/dex` (DexScreener pairs: price, liquidity, volume, chain) | $0.003 |
+| `check_prompt_injection` | `/ai/prompt-injection` (local rule-based check) | $0.003 |
+| `get_weather` | `/weather` (Open-Meteo current weather & forecast) | $0.002 |
 
 Each tool returns JSON: `{ ok: true, endpoint, data, payment: { price_usd, transaction, payer, ... } }`, or
 `{ ok: false, error, ... }` with `isError: true`. The error codes are:

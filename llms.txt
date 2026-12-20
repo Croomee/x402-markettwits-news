@@ -30,5 +30,14 @@ MCP: npx -y x402-markettwits-mcp
 - GET /crypto/whales?token=BTC&limit=10 — largest recent OKX spot trades, BTC mempool txs and ERC-20 holder stats ($0.005)
 - GET /crypto/funding?symbol=BTC — perpetual swap funding rate, annualized yield, mark price and open interest ($0.003)
 - GET /ai/summarize?text=...&sentences=3 — fast local extractive summary and keywords, English & Russian ($0.004)
+- GET /predict/markets?q=fed+rate&venue=all — prediction markets on Polymarket and Kalshi: questions, implied probabilities, volume, close dates (venue polymarket|kalshi|all; $0.005)
+- GET /stocks/quote?symbol=AAPL — stock quote: price, change, day range, volume, 52-week range (Yahoo Finance, CNBC fallback; $0.005)
+- GET /stocks/history?symbol=AAPL&range=1mo — stock OHLCV candles (range 1d..5y, interval 1d|1wk|1mo; Yahoo Finance, stockanalysis fallback; $0.005)
+- GET /sec/filings?ticker=AAPL&form=8-K — latest SEC EDGAR filings with document links (form e.g. 8-K, 10-K, 10-Q, 13F; $0.005)
+- GET /crypto/derivatives?symbol=BTC — open interest, long/short account ratio, recent liquidations, funding history (OKX, Hyperliquid fallback; $0.004)
+- GET /crypto/sentiment — crypto Fear & Greed index and CoinGecko trending coins ($0.002)
+- GET /crypto/dex?q=PEPE — DEX pairs by symbol or token/pair address: price, liquidity, 24h volume, chain (DexScreener; $0.003)
+- GET /ai/prompt-injection?text=... — local rule-based prompt-injection check: safe / suspicious / malicious with matched signals ($0.003)
+- GET /weather?city=Moscow&days=3 — current weather and 1-7 day forecast (Open-Meteo, MET Norway fallback; $0.002)
 
-37 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.006 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
+46 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.006 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.

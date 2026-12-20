@@ -45,6 +45,15 @@ Built with Express and the official x402 v2 packages (`@x402/express`, `@x402/co
 | `GET /crypto/whales?token=BTC&limit=10` | **x402: $0.005 USDC** | real public whale activity: largest recent OKX spot trades + buy/sell USD flow, BTC mempool txs (mempool.space), and Ethereum ERC-20 holder/transfer stats (Ethplorer) |
 | `GET /crypto/funding?symbol=BTC` | **x402: $0.003 USDC** | perpetual swap funding rate, annualized yield %, next funding time, mark price & open interest (OKX primary, Kraken Futures fallback; 60 s cache) |
 | `GET /ai/summarize?text=...&sentences=3` | **x402: $0.004 USDC** | fast local extractive summary & keywords (no external LLM; English & Russian; `sentences` 1-10) |
+| `GET /predict/markets?q=fed+rate&venue=all` | **x402: $0.005 USDC** | prediction markets: event title, url, volume, close date and outcome prices (0-1 = implied probability) from Polymarket (gamma public-search) and Kalshi (series catalogue + open events); `venue` polymarket, kalshi or all (default all), `limit` 1-25; 60 s cache |
+| `GET /stocks/quote?symbol=AAPL` | **x402: $0.005 USDC** | stock / ETF / index / FX quote: price, previous close, change, day high/low, volume, 52-week range (Yahoo Finance chart API, CNBC quote fallback; 60 s cache). Unknown symbol → 404 |
+| `GET /stocks/history?symbol=AAPL&range=1mo` | **x402: $0.005 USDC** | OHLCV candles plus period change, high and low (Yahoo Finance chart API; stockanalysis.com fallback for US daily data); `range` 1d, 5d, 1mo, 3mo, 6mo, 1y, 2y, 5y; `interval` 1d, 1wk, 1mo; 5 min cache |
+| `GET /sec/filings?ticker=AAPL&form=8-K` | **x402: $0.005 USDC** | latest SEC EDGAR filings for a ticker or CIK (data.sec.gov submissions): form, filing/report dates, accession number, items, document and index links; optional `form` filter (8-K, 10-K, 10-Q, 13F matches 13F-HR ...), `limit` 1-40; 10 min cache |
+| `GET /crypto/derivatives?symbol=BTC` | **x402: $0.004 USDC** | OKX public derivatives data: swap open interest and 24h change, hourly OI history, long/short account ratio, recent filled liquidation orders, last 21 funding rates; Hyperliquid fallback (OI and funding only); 60 s cache |
+| `GET /crypto/sentiment?limit=10` | **x402: $0.002 USDC** | crypto Fear & Greed index (alternative.me) with previous day, week ago and history, plus CoinGecko trending coins; `limit` 1-15; partial if one source fails; 5 min cache |
+| `GET /crypto/dex?q=PEPE` | **x402: $0.003 USDC** | DEX pairs from DexScreener by token symbol/name, token address or pair address: chain, dex, price USD, liquidity, volume, price change, FDV, market cap; optional `chain`, `limit` 1-30; none → 404; 30 s cache |
+| `GET /ai/prompt-injection?text=...` | **x402: $0.003 USDC** | local rule-based prompt-injection check (English & Russian, no external LLM): verdict safe / suspicious / malicious, score and matched signals with weights; heuristic, not a guarantee |
+| `GET /weather?city=Moscow&days=3` | **x402: $0.002 USDC** | current weather and daily forecast for a city (Open-Meteo geocoding + forecast, MET Norway fallback); `days` 1-7 (default 3); unknown city → 404; 10 min cache |
 | `GET /admin/product-probe?url=` | `Authorization: Bearer <INGEST_TOKEN>` | diagnostic: same fetch logic without cache, returns result or the per-upstream errors; `&op=compare|monitor|history` or `&op=news-since|news-movers|news-country|news-data-surprises|news-sentiment|news-digest` or `&op=ru-fx|ru-key-rate|moex-quote|moex-index|moex-movers|ru-fuel|tg-latest|tg-search` or `&op=alerts-price|alerts-news|alerts-fx|alerts-digest` (+ that route's params) runs the paid logic without payment and returns `{ok, op, status, ms, body}`; not in OpenAPI |
 | `GET /openapi.json` | free, CORS `*` | OpenAPI 3.1 discovery doc for x402scan / agentcash (network, price, payTo from live config) |
 | `POST /ingest` | `Authorization: Bearer <INGEST_TOKEN>` | one item or an array; dedupe by id; 401 bad token; 404 if `INGEST_TOKEN` unset |
@@ -174,7 +183,7 @@ allow-list). Keep the token secret, rotate it with `--reset-token`, and put it b
 
 ## MCP server (`mcp/`)
 `mcp/` is a separate, publish-ready npm package: **`x402-markettwits-mcp`**. It is a stdio MCP server with one tool
-per paid endpoint (37); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
+per paid endpoint (46); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
 snapshot. Calls are auto-paid with `@x402/fetch` + `@x402/evm` from `X402_PRIVATE_KEY`, capped at
 `X402_MAX_PAYMENT_USD` (default $0.02) per call. See [mcp/README.md](mcp/README.md). It is not part of the Render build
 (the root `npm ci` ignores it).

@@ -16,7 +16,7 @@
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
     "range_usd": "0.001-0.006"
   },
-  "paid_endpoints": 37,
+  "paid_endpoints": 46,
   "endpoints": [
     {
       "method": "GET",
@@ -239,6 +239,60 @@
       "path": "/ai/summarize",
       "price_usd": "0.004",
       "description": "Fast local extractive text summary and keywords (English & Russian)"
+    },
+    {
+      "method": "GET",
+      "path": "/predict/markets",
+      "price_usd": "0.005",
+      "description": "Prediction markets: questions, implied probabilities, volume, close dates (Polymarket, Kalshi)"
+    },
+    {
+      "method": "GET",
+      "path": "/stocks/quote",
+      "price_usd": "0.005",
+      "description": "Stock quote: price, change, day range, volume, 52-week range"
+    },
+    {
+      "method": "GET",
+      "path": "/stocks/history",
+      "price_usd": "0.005",
+      "description": "Stock price history: OHLCV candles for a range"
+    },
+    {
+      "method": "GET",
+      "path": "/sec/filings",
+      "price_usd": "0.005",
+      "description": "Latest SEC EDGAR filings for a company, with document links"
+    },
+    {
+      "method": "GET",
+      "path": "/crypto/derivatives",
+      "price_usd": "0.004",
+      "description": "Crypto derivatives: open interest, long/short ratio, recent liquidations, funding history"
+    },
+    {
+      "method": "GET",
+      "path": "/crypto/sentiment",
+      "price_usd": "0.002",
+      "description": "Crypto sentiment: Fear & Greed index and trending coins"
+    },
+    {
+      "method": "GET",
+      "path": "/crypto/dex",
+      "price_usd": "0.003",
+      "description": "DEX pairs: price, liquidity, 24h volume, chain (DexScreener)"
+    },
+    {
+      "method": "GET",
+      "path": "/ai/prompt-injection",
+      "price_usd": "0.003",
+      "description": "Rule-based prompt-injection check: safe / suspicious / malicious with matched signals"
+    },
+    {
+      "method": "GET",
+      "path": "/weather",
+      "price_usd": "0.002",
+      "description": "Current weather and daily forecast for a city"
     }
   ],
   "tags": [
@@ -259,7 +313,14 @@
     "crypto",
     "derivatives",
     "whales",
-    "ai-summarize"
+    "ai-summarize",
+    "prediction-markets",
+    "stocks",
+    "sec",
+    "sentiment",
+    "dex",
+    "ai-safety",
+    "weather"
   ],
   "x402scan": "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d",
   "repository": "https://github.com/Croomee/x402-markettwits-news"

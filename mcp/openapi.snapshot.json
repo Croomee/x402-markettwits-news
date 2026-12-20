@@ -37,7 +37,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -78,7 +78,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -129,7 +129,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -180,7 +180,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -231,7 +231,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "4000"
               }
@@ -272,7 +272,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -323,7 +323,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3500"
               }
@@ -374,7 +374,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -415,7 +415,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -465,7 +465,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1000"
               }
@@ -516,7 +516,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -581,7 +581,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -632,7 +632,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -683,7 +683,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -724,7 +724,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -772,7 +772,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1000"
               }
@@ -813,7 +813,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1000"
               }
@@ -852,7 +852,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -892,7 +892,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -943,7 +943,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -984,7 +984,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -1034,7 +1034,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -1093,7 +1093,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -1133,7 +1133,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -1173,7 +1173,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -1222,7 +1222,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -1262,7 +1262,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -1311,7 +1311,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -1373,7 +1373,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -1431,7 +1431,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -1473,7 +1473,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1524,7 +1524,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1576,7 +1576,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "6000"
               }
@@ -1632,7 +1632,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1000"
               }
@@ -1683,7 +1683,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1722,7 +1722,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -1773,9 +1773,474 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "4000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/predict/markets": {
+      "get": {
+        "operationId": "getPredictionMarkets",
+        "summary": "Prediction markets: questions, implied probabilities, volume, close dates (Polymarket, Kalshi)",
+        "description": "Search open prediction markets on Polymarket (gamma public-search) and Kalshi (series catalogue matched locally, then open events). Per event: title, url, volume, end/close date and up to 8 markets with outcome prices (0-1 = implied probability). venue=polymarket|kalshi|all (default all). 60 s cache.",
+        "tags": [
+          "prediction-markets"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Search text, e.g. 'fed rate cut', 'bitcoin'",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "venue",
+            "required": false,
+            "description": "Which venue(s) to search",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "polymarket",
+                "kalshi"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Max events returned",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/stocks/quote": {
+      "get": {
+        "operationId": "getStockQuote",
+        "summary": "Stock quote: price, change, day range, volume, 52-week range",
+        "description": "Latest quote for a stock, ETF, index or FX symbol (Yahoo Finance chart API; CNBC quote fallback). previous_close is the prior session close. 60 s cache.",
+        "tags": [
+          "stocks"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Ticker, e.g. AAPL, BRK-B, ^GSPC, EURUSD=X",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9.\\-^=]{1,15}$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/stocks/history": {
+      "get": {
+        "operationId": "getStockHistory",
+        "summary": "Stock price history: OHLCV candles for a range",
+        "description": "OHLCV candles from the Yahoo Finance chart API (stockanalysis.com fallback for US daily data), plus period change, high and low. range 1d|5d|1mo|3mo|6mo|1y|2y|5y (default 1mo), interval 1d|1wk|1mo (default 1d). 5 min cache.",
+        "tags": [
+          "stocks"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Ticker, e.g. AAPL, BRK-B, ^GSPC",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9.\\-^=]{1,15}$"
+            }
+          },
+          {
+            "name": "range",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1d",
+                "5d",
+                "1mo",
+                "3mo",
+                "6mo",
+                "1y",
+                "2y",
+                "5y"
+              ],
+              "default": "1mo"
+            }
+          },
+          {
+            "name": "interval",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1d",
+                "1wk",
+                "1mo"
+              ],
+              "default": "1d"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/sec/filings": {
+      "get": {
+        "operationId": "getSecFilings",
+        "summary": "Latest SEC EDGAR filings for a company, with document links",
+        "description": "Most recent SEC filings for a ticker or CIK from data.sec.gov/submissions (ticker -> CIK via www.sec.gov/files/company_tickers.json). Optional form filter (8-K, 10-K, 10-Q, 13F matches 13F-HR, 4 ...). Each filing has form, dates, accession number, items and links to the document and filing index. 10 min cache.",
+        "tags": [
+          "sec",
+          "stocks"
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "required": true,
+            "description": "Ticker (AAPL, BRK-B) or numeric CIK",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+            }
+          },
+          {
+            "name": "form",
+            "required": false,
+            "description": "SEC form type filter, e.g. 8-K, 10-K, 10-Q, 13F",
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/derivatives": {
+      "get": {
+        "operationId": "getCryptoDerivatives",
+        "summary": "Crypto derivatives: open interest, long/short ratio, recent liquidations, funding history",
+        "description": "OKX public data for a coin: USDT-swap open interest and 24h OI change, hourly OI/volume series, long/short account ratio (24h hourly), up to 100 most recent filled liquidation orders (long vs short counts) and the last 21 funding rates. Hyperliquid fallback (OI, funding, funding history; no long/short or liquidations). 60 s cache.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Coin symbol, e.g. BTC, ETH, SOL",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,15}$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.004"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "4000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/sentiment": {
+      "get": {
+        "operationId": "getCryptoSentiment",
+        "summary": "Crypto sentiment: Fear & Greed index and trending coins",
+        "description": "Crypto Fear & Greed Index (alternative.me) with previous day, week ago and 8-day history, plus CoinGecko trending search coins with price and 24h change. If one source fails the other is still returned (partial true). 5 min cache.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Max trending coins",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/dex": {
+      "get": {
+        "operationId": "getCryptoDexPairs",
+        "summary": "DEX pairs: price, liquidity, 24h volume, chain (DexScreener)",
+        "description": "DexScreener lookup by token symbol/name, token address or pair address (with chain). Returns pairs sorted by liquidity: chain, dex, price USD, liquidity, 1h/24h volume, price change, buys/sells, FDV, market cap, creation time. Unknown token -> 404. 30 s cache.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Symbol/name (PEPE), token address or pair address",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "chain",
+            "required": false,
+            "description": "Optional DexScreener chain id filter, e.g. ethereum, solana, base, bsc",
+            "schema": {
+              "type": "string",
+              "maxLength": 30
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.003"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/ai/prompt-injection": {
+      "get": {
+        "operationId": "checkPromptInjection",
+        "summary": "Rule-based prompt-injection check: safe / suspicious / malicious with matched signals",
+        "description": "Local heuristic detector (no external LLM) for English and Russian injection patterns: instruction overrides, system-prompt extraction, role hijacks/jailbreaks, fake role markers, data exfiltration, hidden/encoded payloads. Returns verdict (score 0 safe, 1-2 suspicious, >=3 malicious), score and matched signals with weights. Heuristic, not a guarantee.",
+        "tags": [
+          "ai",
+          "security"
+        ],
+        "parameters": [
+          {
+            "name": "text",
+            "required": true,
+            "description": "Text to check (e.g. user input or retrieved content)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.003"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/weather": {
+      "get": {
+        "operationId": "getWeather",
+        "summary": "Current weather and daily forecast for a city",
+        "description": "Open-Meteo geocoding of the city, then current conditions (temperature, feels-like, humidity, precipitation, wind, pressure) and a daily forecast for 1-7 days (default 3). MET Norway Locationforecast fallback. Unknown city -> 404. 10 min cache.",
+        "tags": [
+          "weather"
+        ],
+        "parameters": [
+          {
+            "name": "city",
+            "required": true,
+            "description": "City name, e.g. Moscow, Berlin, New York",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "days",
+            "required": false,
+            "description": "Forecast days",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7,
+              "default": 3
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
               }
             }
           ]
