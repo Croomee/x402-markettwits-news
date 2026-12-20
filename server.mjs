@@ -1466,4 +1466,9 @@ app.get('/llms.txt', async (req, res) => {
   }
 });
 
+app.get('/.well-known/x402apis.txt', (req, res) => {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.send('36U9CD5LHEGwwi26BfMnBG06sV8bjl8l');
+});
+
 app.listen(PORT, HOST, () => console.log(`proxy=${describeProxy(proxyConfig())} x402-news listening on ${HOST}:${PORT} mode=${MODE} network=${NETWORK} facilitator=${FACILITATOR_TYPE} price=${PRICE} payTo=${PAY_TO || "-"} ingest=${INGEST_TOKEN ? "on" : "off"} parser=${parserConfigured() ? "on" : "off"} file=${NEWS_FILE}`));
