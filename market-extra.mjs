@@ -497,33 +497,81 @@ export function mapDexPair(p) {
     fdv_usd: num(p.fdv), market_cap_usd: num(p.marketCap),
     pair_created_at: p.pairCreatedAt ? new Date(Number(p.pairCreatedAt)).toISOString() : null };
 }
+const errDetail = (e) => String(e?.detail || e?.message || e) + (Array.isArray(e?.attempts) && e.attempts.length ? " (" + e.attempts.join("; ") + ")" : "");
+
+// Fallback source when DexScreener fails (e.g. unreachable from the server): GeckoTerminal public API, mapped to the same pair shape.
+const GT_TO_DS_CHAIN = { eth: "ethereum", polygon_pos: "polygon" };
+const DS_TO_GT_CHAIN = { ethereum: "eth", polygon: "polygon_pos" };
+export function mapGeckoPool(pool, included = []) {
+  const a = pool?.attributes || {};
+  const net = String(pool?.id || "").split("_")[0];
+  const chain = GT_TO_DS_CHAIN[net] || net;
+  const inc = (rel) => { const id = pool?.relationships?.[rel]?.data?.id; return id ? included.find((x) => x.id === id) : null; };
+  const base = inc("base_token")?.attributes, quote = inc("quote_token")?.attributes, dex = pool?.relationships?.dex?.data?.id ?? null;
+  const addr = a.address ?? String(pool?.id || "").slice(net.length + 1);
+  const names = String(a.name || "").split(" / ");
+  return { chain, dex, pair_address: addr, url: "https://www.geckoterminal.com/" + net + "/pools/" + addr,
+    base_token: base ? { address: base.address, name: base.name, symbol: base.symbol } : (names[0] ? { address: null, name: null, symbol: names[0] } : null),
+    quote_token: quote ? { address: quote.address, symbol: quote.symbol } : (names[1] ? { address: null, symbol: names[1].split(" ")[0] } : null),
+    price_usd: num(a.base_token_price_usd), price_native: num(a.base_token_price_native_currency),
+    liquidity_usd: num(a.reserve_in_usd), volume_24h_usd: num(a.volume_usd?.h24), volume_1h_usd: num(a.volume_usd?.h1),
+    price_change_24h_pct: num(a.price_change_percentage?.h24), price_change_1h_pct: num(a.price_change_percentage?.h1),
+    txns_24h: a.transactions?.h24 ? { buys: a.transactions.h24.buys ?? null, sells: a.transactions.h24.sells ?? null } : null,
+    fdv_usd: num(a.fdv_usd), market_cap_usd: num(a.market_cap_usd),
+    pair_created_at: a.pool_created_at ? new Date(a.pool_created_at).toISOString() : null };
+}
+async function geckoTerminalPairs(query, chain, fetcher) {
+  const gt = chain ? (DS_TO_GT_CHAIN[chain] || chain) : "";
+  const j = await fetchJson("https://api.geckoterminal.com/api/v2/search/pools?query=" + encodeURIComponent(query) + (gt ? "&network=" + encodeURIComponent(gt) : "") + "&include=base_token,quote_token,dex",
+    { timeoutMs: 10000, headers: { Accept: "application/json" } }, fetcher);
+  return (Array.isArray(j.data) ? j.data : []).map((p) => mapGeckoPool(p, Array.isArray(j.included) ? j.included : []));
+}
+
+async function dexScreenerPairs(query, chain, fetcher) {
+  const isEvm = /^0x[0-9a-fA-F]{40}$/.test(query), isSol = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(query);
+  let pairs = [], lookup = "search";
+  if ((isEvm || isSol) && chain) {
+    lookup = "pair";
+    const j = await fetchJson("https://api.dexscreener.com/latest/dex/pairs/" + chain + "/" + query, { timeoutMs: 10000 }, fetcher);
+    pairs = j.pairs || (j.pair ? [j.pair] : []);
+  }
+  if (!pairs.length && (isEvm || isSol)) {
+    lookup = "token";
+    const j = await fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + query, { timeoutMs: 10000 }, fetcher);
+    pairs = j.pairs || [];
+  }
+  if (!pairs.length) {
+    lookup = "search";
+    const j = await fetchJson("https://api.dexscreener.com/latest/dex/search?q=" + encodeURIComponent(query), { timeoutMs: 10000 }, fetcher);
+    pairs = j.pairs || [];
+  }
+  if (chain) pairs = pairs.filter((p) => String(p.chainId).toLowerCase() === chain);
+  return { lookup, mapped: pairs.map(mapDexPair) };
+}
+
 export async function cryptoDexData(q, { fetcher = fetchText } = {}) {
   const query = str(q.q);
   const chain = str(q.chain).toLowerCase();
   const limit = intParam(q.limit, 10, 1, 30, "limit").value;
-  return withCache(`dex:${query.toLowerCase()}:${chain}:${limit}`, 30_000, async () => {
-    const isEvm = /^0x[0-9a-fA-F]{40}$/.test(query), isSol = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(query);
-    let pairs = [], lookup = "search";
-    if ((isEvm || isSol) && chain) {
-      lookup = "pair";
-      const j = await fetchJson(`https://api.dexscreener.com/latest/dex/pairs/${chain}/${query}`, { timeoutMs: 10000 }, fetcher);
-      pairs = j.pairs || (j.pair ? [j.pair] : []);
+  return withCache("dex:" + query.toLowerCase() + ":" + chain + ":" + limit, 30_000, async () => {
+    const byLiq = (rows) => rows.sort((a, b) => (b.liquidity_usd || 0) - (a.liquidity_usd || 0)).slice(0, limit);
+    let ds = null, dsErr = null;
+    try { ds = await dexScreenerPairs(query, chain, fetcher); } catch (e) { dsErr = e; }
+    if (ds && ds.mapped.length) {
+      return { query, chain: chain || null, lookup: ds.lookup, count: Math.min(ds.mapped.length, limit), pairs: byLiq(ds.mapped),
+        source: "DexScreener API (api.dexscreener.com/latest/dex)", fetched_at: nowIso() };
     }
-    if (!pairs.length && (isEvm || isSol)) {
-      lookup = "token";
-      const j = await fetchJson(`https://api.dexscreener.com/latest/dex/tokens/${query}`, { timeoutMs: 10000 }, fetcher);
-      pairs = j.pairs || [];
+    // DexScreener failed or found nothing: try GeckoTerminal before answering 502/404.
+    let gt = null, gtErr = null;
+    try { gt = await geckoTerminalPairs(query, chain, fetcher); } catch (e) { gtErr = e; }
+    if (gt && gt.length) {
+      return { query, chain: chain || null, lookup: "search", count: Math.min(gt.length, limit), pairs: byLiq(gt),
+        source: "GeckoTerminal API (api.geckoterminal.com/api/v2/search/pools)",
+        ...(dsErr ? { note: "DexScreener unavailable (" + errDetail(dsErr) + "); served from GeckoTerminal." } : {}), fetched_at: nowIso() };
     }
-    if (!pairs.length) {
-      lookup = "search";
-      const j = await fetchJson(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(query)}`, { timeoutMs: 10000 }, fetcher);
-      pairs = j.pairs || [];
-    }
-    if (chain) pairs = pairs.filter((p) => String(p.chainId).toLowerCase() === chain);
-    const mapped = pairs.map(mapDexPair).sort((a, b) => (b.liquidity_usd || 0) - (a.liquidity_usd || 0)).slice(0, limit);
-    if (!mapped.length) throw new NotFoundError(`no DEX pairs found on DexScreener for '${query}'${chain ? " on " + chain : ""}`);
-    return { query, chain: chain || null, lookup, count: mapped.length, pairs: mapped,
-      source: "DexScreener API (api.dexscreener.com/latest/dex)", fetched_at: nowIso() };
+    if (dsErr && gtErr) throw new UpstreamError("api.dexscreener.com: " + errDetail(dsErr) + "; fallback api.geckoterminal.com: " + errDetail(gtErr));
+    if (dsErr) throw new UpstreamError("api.dexscreener.com: " + errDetail(dsErr) + "; fallback GeckoTerminal: no pairs");
+    throw new NotFoundError("no DEX pairs found for '" + query + "'" + (chain ? " on " + chain : ""));
   });
 }
 
