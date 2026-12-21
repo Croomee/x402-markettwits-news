@@ -1,6 +1,7 @@
 // Public CA certificates of the Russian Trusted Root CA (Ministry of Digital Development, RU) and its TLS Sub CAs,
 // from https://gu-st.ru/content/lending/ (official Gosuslugi download). Used ONLY for rosstat.gov.ru, whose
-// certificate chains to this root (not in the Mozilla/Node store). Verification stays on; nothing else trusts it.
+// certificate chains to this root (not in the Mozilla/Node store), and for iss.moex.com, which moved to the same chain.
+// Verification stays on; nothing else trusts it.
 // Root SHA-256 D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31
 import tls from "node:tls";
 const ROOT = `-----BEGIN CERTIFICATE-----

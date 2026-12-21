@@ -154,7 +154,8 @@ export function issTable(j, name) {
 const mskIso = (s) => (typeof s === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s) ? s.replace(" ", "T") + "+03:00" : null);
 async function iss(path, label, ttlMs) {
   return cached(`iss:${path}`, ttlMs, async () => {
-    const r = await upstream(`${ISS}${path}`, { label, headers: { Accept: "application/json" } });
+    // iss.moex.com now chains to the Russian Trusted Root CA (not in Node's store) -> scoped trust, verification stays on.
+    const r = await upstream(`${ISS}${path}`, { label, headers: { Accept: "application/json" }, ca: RU_TRUSTED_CA });
     try { return { json: JSON.parse(r.buf.toString("utf8")), via: r.via }; } catch { throw new UpstreamError(`${label}: invalid JSON`, r.attempts); }
   }, { staleMs: 15 * 60e3 });
 }
@@ -236,7 +237,7 @@ export async function getMovers({ limit = 10, minValue = 5e6 } = {}) {
   const h = await cached("iss:tqbr-history", 10 * 60e3, async () => {
     const page = async (start) => {
       const r = await upstream(`${ISS}/history/engines/stock/markets/shares/boards/TQBR/securities.json?iss.meta=off&iss.only=history,history.cursor` +
-        `&history.columns=SECID,SHORTNAME,TRADEDATE,CLOSE,VALUE,TRENDCLSPR,TRADINGSESSION&start=${start}`, { label: "iss.moex.com TQBR history" });
+        `&history.columns=SECID,SHORTNAME,TRADEDATE,CLOSE,VALUE,TRENDCLSPR,TRADINGSESSION&start=${start}`, { label: "iss.moex.com TQBR history", ca: RU_TRUSTED_CA });
       return JSON.parse(r.buf.toString("utf8"));
     };
     const first = await page(0);
