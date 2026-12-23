@@ -1,12 +1,14 @@
 {
   "name": "x402 Market & Web Data API",
-  "description": "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto and stock briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news (English), AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channels. Pay per request in USDC on Base via x402.",
+  "description": "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock and macro briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news (English), AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channels. Pay per request in USDC on Base via x402.",
   "url": "https://x402-markettwits-news.onrender.com",
   "openapi": "https://x402-markettwits-news.onrender.com/openapi.json",
   "mcp": {
     "package": "x402-markettwits-mcp",
     "install": "npx -y x402-markettwits-mcp",
-    "npm": "https://www.npmjs.com/package/x402-markettwits-mcp"
+    "npm": "https://www.npmjs.com/package/x402-markettwits-mcp",
+    "remote_url": "https://x402-markettwits-news.onrender.com/mcp",
+    "remote_transport": "streamable-http (POST /mcp, JSON-RPC 2.0)"
   },
   "pricing": {
     "model": "per-request",
@@ -16,7 +18,7 @@
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
     "range_usd": "0.001-0.008"
   },
-  "paid_endpoints": 44,
+  "paid_endpoints": 45,
   "endpoints": [
     {
       "method": "GET",
@@ -281,6 +283,12 @@
       "path": "/stock/brief",
       "price_usd": "0.008",
       "description": "Stock brief: quote, 5 latest SEC EDGAR filings and recent MarketTwits news for a ticker in one call"
+    },
+    {
+      "method": "GET",
+      "path": "/macro/brief",
+      "price_usd": "0.008",
+      "description": "Macro brief: MarketTwits macro digest, Fed/rates and recession prediction markets, CBR FX USD/EUR/CNY and crypto sentiment in one call"
     }
   ],
   "tags": [
@@ -299,6 +307,7 @@
     "stocks",
     "sec",
     "briefs",
+    "macro",
     "news",
     "markettwits",
     "finance",
@@ -312,7 +321,8 @@
     "russia",
     "telegram",
     "alerts",
-    "digest"
+    "digest",
+    "mcp"
   ],
   "x402scan": "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d",
   "repository": "https://github.com/Croomee/x402-markettwits-news"

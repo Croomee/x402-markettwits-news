@@ -37,7 +37,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -78,7 +78,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -129,7 +129,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -180,7 +180,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -231,7 +231,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "4000"
               }
@@ -272,7 +272,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -323,7 +323,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3500"
               }
@@ -374,7 +374,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -415,7 +415,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -465,7 +465,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1000"
               }
@@ -516,7 +516,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -581,7 +581,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -632,7 +632,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -683,7 +683,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2500"
               }
@@ -724,7 +724,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -772,7 +772,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1000"
               }
@@ -813,7 +813,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1000"
               }
@@ -852,7 +852,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -892,7 +892,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -943,7 +943,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -984,7 +984,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -1034,7 +1034,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -1093,7 +1093,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -1133,7 +1133,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -1195,7 +1195,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -1253,7 +1253,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1500"
               }
@@ -1295,7 +1295,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1346,7 +1346,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1398,7 +1398,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "6000"
               }
@@ -1454,7 +1454,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "1000"
               }
@@ -1505,7 +1505,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1544,7 +1544,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -1595,7 +1595,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "4000"
               }
@@ -1660,7 +1660,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1699,7 +1699,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1769,7 +1769,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1829,7 +1829,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "5000"
               }
@@ -1868,7 +1868,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "4000"
               }
@@ -1909,7 +1909,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -1968,7 +1968,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -2009,7 +2009,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "3000"
               }
@@ -2060,7 +2060,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
               }
@@ -2101,7 +2101,7 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "8000"
               }
@@ -2143,7 +2143,51 @@
               "x402": {
                 "network": "eip155:8453",
                 "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/macro/brief": {
+      "get": {
+        "operationId": "getMacroBrief",
+        "summary": "Macro brief: MarketTwits macro digest, Fed/rates prediction markets, CBR FX and crypto sentiment in one call",
+        "description": "One aggregated macro snapshot: a sectioned MarketTwits digest of the last N hours (central banks, macro data, energy, geopolitics), top Fed/rates and recession prediction markets from Polymarket/Kalshi with implied probabilities, official Bank of Russia FX rates for USD/EUR/CNY, and crypto Fear & Greed plus trending coins. Parts are fetched in parallel; a failed part is null and listed in errors. 200 if at least 2 of 4 parts succeed, otherwise 502 (not charged).",
+        "tags": [
+          "macro",
+          "news",
+          "prediction-markets",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "News digest window in hours (default 24, 1-168)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "8000"
               }

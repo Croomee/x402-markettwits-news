@@ -36,7 +36,9 @@ import { createNewsAutoloader } from "./news-autoload.mjs";
 import { predictMarketsInputError, predictMarketsData, stockSymbolInputError, stockQuoteData, stockHistoryInputError, stockHistoryData,
   secFilingsInputError, secFilingsData, cryptoDerivativesInputError, cryptoDerivativesData, cryptoSentimentInputError, cryptoSentimentData,
   cryptoDexInputError, cryptoDexData, promptInjectionInputError, promptInjectionData, weatherInputError, weatherData } from "./market-extra.mjs";
-import { cryptoBriefInputError, stockBriefInputError, cryptoBrief, stockBrief } from "./briefs.mjs";
+import { cryptoBriefInputError, stockBriefInputError, cryptoBrief, stockBrief, macroBriefInputError, macroBrief } from "./briefs.mjs";
+import { createTtlCache, withResponseCache, CACHE_TTL_MS } from "./cache.mjs";
+import { handleRpc, discoveryCard, specToRemoteTools } from "./remote-mcp.mjs";
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1120,6 +1122,27 @@ const PAID_ROUTES = [
       news: { query: ["AAPL", "apple"], count: 1, items: [{ id: 389812, published_at: "2026-12-22T14:05:00Z", importance: "high", text_en: "#AAPL: Apple supplier update" }] },
       sources_ok: ["quote", "secFilings"], partial: false, errors: {} },
     extraResponses: DATA_502("stock quote and SEC filings") },
+  { path: "/macro/brief", operationId: "getMacroBrief", price: "$0.008", tags: ["macro", "news", "prediction-markets", "brief"],
+    summary: "Macro brief: MarketTwits macro digest, Fed/rates prediction markets, CBR FX and crypto sentiment in one call",
+    description: "One aggregated macro snapshot: a sectioned MarketTwits digest of the last N hours (central banks, macro data, energy, geopolitics), " +
+      "top Fed/rates and recession prediction markets from Polymarket/Kalshi with implied probabilities, official Bank of Russia FX rates for USD/EUR/CNY, " +
+      "and crypto Fear & Greed plus trending coins. Parts are fetched in parallel; a failed part is null and listed in errors. " +
+      "200 if at least 2 of 4 parts succeed, otherwise 502 (not charged).",
+    params: { hours: { type: "integer", minimum: 1, maximum: 168, default: 24, description: "News digest window in hours (default 24, 1-168)" } },
+    required: [], badRequest: true, example: { hours: 24 },
+    badRequestText: "hours is not a number. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "hours", "newsDigest", "predictionMarkets", "fx", "cryptoSentiment", "errors"], properties: {
+      fetchedAt: { type: "string", format: "date-time" }, hours: INT,
+      newsDigest: { type: ["object", "null"] }, predictionMarkets: { type: ["object", "null"] }, fx: { type: ["object", "null"] }, cryptoSentiment: { type: ["object", "null"] },
+      sources_ok: { type: "array", items: STR }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Combined macro brief (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-23T08:00:00Z", hours: 24,
+      newsDigest: { hours: 24, count: 180, high_count: 40, sections: { central_banks: { count: 6, high_count: 3, items: [{ id: 389820, published_at: "2026-12-22T19:00:00Z", importance: "high", headline: "Fed officials signal patience on rates" }] } } },
+      predictionMarkets: { queries: ["fed rate", "recession"], count: 5, events: [{ venue: "polymarket", title: "Fed decision in January?", markets: [{ question: "No change", probability: 0.82 }] }] },
+      fx: { source: "Bank of Russia (cbr.ru/scripts/XML_daily.asp)", base: "RUB", date: "2026-12-24", rates: [{ code: "USD", per_unit: 80.12 }, { code: "EUR", per_unit: 93.4 }, { code: "CNY", per_unit: 11.2 }] },
+      cryptoSentiment: { fear_greed: { value: 42, classification: "Fear" } },
+      sources_ok: ["newsDigest", "predictionMarkets", "fx", "cryptoSentiment"], partial: false, errors: {} },
+    extraResponses: DATA_502("fewer than 2 macro sources") },
 ];
 const routePrice = (r) => r.price || PRICE;
 // Wildberries routes hidden from discovery/showcase (openapi, GET /, MCP tools) while the WB parser VPS is offline and
@@ -1174,16 +1197,17 @@ app.get("/openapi.json", async (req, res) => {
       title: "x402 Market & Web Data API (MarketTwits news)",
       version: "1.1.0",
       description: "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, " +
-        "derivatives and DEX pairs, crypto and stock briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, " +
+        "derivatives and DEX pairs, crypto, stock and macro briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, " +
         "real-time English translations of MarketTwits market news (macro, central banks, oil/commodities, geopolitics, equities, crypto), AI text tools and weather. " +
         "Bonus specialty: Russian market data (CBR FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channel reading/search.",
-      "x-guidance": `Forty-four paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
+      "x-guidance": `Forty-five paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
         `${paid ? `, payTo ${PAY_TO}` : ""}). Feed endpoints, ${PRICE} each: ` +
         `Start here: GET /search/web?q=QUERY ($0.005) web search; GET /page/text?url=URL ($0.006) page text extraction; ` +
         `GET /crypto/price ($0.001), /crypto/funding ($0.003), /crypto/whales ($0.005), /crypto/derivatives ($0.004), /crypto/dex ($0.003), /crypto/sentiment ($0.002); ` +
         `GET /crypto/brief?symbol=BTC ($0.008) - price + funding + derivatives + whales + sentiment in one call; ` +
         `GET /predict/markets?q=fed+rate ($0.005) - Polymarket/Kalshi; GET /stocks/quote?symbol=AAPL ($0.005), /stocks/history, /sec/filings?ticker=AAPL; ` +
-        `GET /stock/brief?symbol=AAPL ($0.008) - quote + latest SEC filings + recent MarketTwits news in one call. ` +
+        `GET /stock/brief?symbol=AAPL ($0.008) - quote + latest SEC filings + recent MarketTwits news in one call; ` +
+        `GET /macro/brief?hours=24 ($0.008) - MarketTwits macro digest + Fed/rates prediction markets + CBR USD/EUR/CNY + crypto sentiment in one call. ` +
         `MarketTwits news: GET /news/latest?limit=N - full feed (high+medium), use for polling/monitoring all market news. ` +
         `GET /news/important?limit=N - only importance=high, use when you want market-moving headlines only. ` +
         `GET /news/search?q=WORDS&limit=N - case-insensitive keyword search (all words must match; '#oil' and 'oil' both work), ` +
@@ -1289,7 +1313,7 @@ function buildIndex() {
   return {
     service: "x402-markettwits-news",
     description: "Pay-per-call data API for AI agents: web search, page text extraction, crypto prices, funding, whales, derivatives and DEX pairs, " +
-      "crypto and stock briefs (/crypto/brief, /stock/brief), Polymarket/Kalshi prediction markets, US stock quotes, SEC EDGAR filings, and real-time " +
+      "crypto, stock and macro briefs (/crypto/brief, /stock/brief, /macro/brief), Polymarket/Kalshi prediction markets, US stock quotes, SEC EDGAR filings, and real-time " +
       "MarketTwits market news translated to English. Bonus specialty: Bank of Russia (CBR), Moscow Exchange (MOEX), Rosstat and public Telegram channel data. " +
       "Paid per call via x402 in USDC on Base (eip155:8453).",
     mode: MODE,
@@ -1300,7 +1324,8 @@ function buildIndex() {
       sample: "/news/sample",
       health: "/health",
       x402scan: X402SCAN_URL,
-      mcp: { package: MCP_PACKAGE, npm: `https://www.npmjs.com/package/${MCP_PACKAGE}`, install: `npx -y ${MCP_PACKAGE}` },
+      mcp: { package: MCP_PACKAGE, npm: `https://www.npmjs.com/package/${MCP_PACKAGE}`, install: `npx -y ${MCP_PACKAGE}`,
+        remote: "/mcp", remote_url: `${PUBLIC_URL || DEFAULT_PUBLIC_URL}/mcp`, remote_transport: "streamable-http (POST /mcp, JSON-RPC 2.0)" },
       repo: REPO_URL,
     },
     paid_endpoints: DISCOVERY_ROUTES.length,
@@ -1560,6 +1585,11 @@ app.get("/stock/brief", (req, res, next) => {
   const e = stockBriefInputError(req.query);
   return e ? res.status(400).json({ error: e }) : next();
 });
+// /macro/brief: invalid hours -> 400 before payment; no params without payment -> 402 (discovery probes).
+app.get("/macro/brief", (req, res, next) => {
+  const e = macroBriefInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
 app.get("/crypto/sentiment", (req, res, next) => {
   const e = cryptoSentimentInputError(req.query);
   return e ? res.status(400).json({ error: e }) : next();
@@ -1614,6 +1644,10 @@ if (MODE === "paid") {
 } else {
   app.use((_req, res, next) => { res.set("X-Dev-Mode", "unpaid"); next(); });
 }
+
+// Short TTL cache of successful upstream JSON for hot routes (payment is verified above on every call).
+const responseCache = createTtlCache({ maxEntries: 500 });
+const cached = (routePath, handler) => withResponseCache(responseCache, CACHE_TTL_MS[routePath], handler);
 
 function parseLimit(v) {
   let limit = parseInt(v ?? "20", 10);
@@ -1884,21 +1918,71 @@ const EXTRA_OPS = {
 };
 app.get("/search/web", async (req, res) => { const [status, body] = await EXTRA_OPS["search-web"](req.query); res.status(status).json(body); });
 app.get("/page/text", async (req, res) => { const [status, body] = await EXTRA_OPS["page-text"](req.query); res.status(status).json(body); });
-app.get("/crypto/price", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-price"](req.query); res.status(status).json(body); });
-app.get("/crypto/whales", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-whales"](req.query); res.status(status).json(body); });
-app.get("/crypto/funding", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-funding"](req.query); res.status(status).json(body); });
+app.get("/crypto/price", cached("/crypto/price", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-price"](req.query); res.status(status).json(body); }));
+app.get("/crypto/whales", cached("/crypto/whales", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-whales"](req.query); res.status(status).json(body); }));
+app.get("/crypto/funding", cached("/crypto/funding", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-funding"](req.query); res.status(status).json(body); }));
 app.get("/ai/summarize", async (req, res) => { const [status, body] = await EXTRA_OPS["ai-summarize"](req.query); res.status(status).json(body); });
-app.get("/predict/markets", async (req, res) => { const [status, body] = await EXTRA_OPS["predict-markets"](req.query); res.status(status).json(body); });
-app.get("/stocks/quote", async (req, res) => { const [status, body] = await EXTRA_OPS["stocks-quote"](req.query); res.status(status).json(body); });
+app.get("/predict/markets", cached("/predict/markets", async (req, res) => { const [status, body] = await EXTRA_OPS["predict-markets"](req.query); res.status(status).json(body); }));
+app.get("/stocks/quote", cached("/stocks/quote", async (req, res) => { const [status, body] = await EXTRA_OPS["stocks-quote"](req.query); res.status(status).json(body); }));
 app.get("/stocks/history", async (req, res) => { const [status, body] = await EXTRA_OPS["stocks-history"](req.query); res.status(status).json(body); });
-app.get("/sec/filings", async (req, res) => { const [status, body] = await EXTRA_OPS["sec-filings"](req.query); res.status(status).json(body); });
-app.get("/crypto/derivatives", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-derivatives"](req.query); res.status(status).json(body); });
-app.get("/crypto/sentiment", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-sentiment"](req.query); res.status(status).json(body); });
-app.get("/crypto/dex", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-dex"](req.query); res.status(status).json(body); });
+app.get("/sec/filings", cached("/sec/filings", async (req, res) => { const [status, body] = await EXTRA_OPS["sec-filings"](req.query); res.status(status).json(body); }));
+app.get("/crypto/derivatives", cached("/crypto/derivatives", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-derivatives"](req.query); res.status(status).json(body); }));
+app.get("/crypto/sentiment", cached("/crypto/sentiment", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-sentiment"](req.query); res.status(status).json(body); }));
+app.get("/crypto/dex", cached("/crypto/dex", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-dex"](req.query); res.status(status).json(body); }));
 app.get("/ai/prompt-injection", async (req, res) => { const [status, body] = await EXTRA_OPS["ai-prompt-injection"](req.query); res.status(status).json(body); });
-app.get("/weather", async (req, res) => { const [status, body] = await EXTRA_OPS["weather"](req.query); res.status(status).json(body); });
-app.get("/crypto/brief", async (req, res) => { const e = cryptoBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await cryptoBrief(req.query); res.status(status).json(body); });
-app.get("/stock/brief", async (req, res) => { const e = stockBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await stockBrief(req.query, readNews); res.status(status).json(body); });
+app.get("/weather", cached("/weather", async (req, res) => { const [status, body] = await EXTRA_OPS["weather"](req.query); res.status(status).json(body); }));
+app.get("/crypto/brief", cached("/crypto/brief", async (req, res) => { const e = cryptoBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await cryptoBrief(req.query); res.status(status).json(body); }));
+app.get("/stock/brief", cached("/stock/brief", async (req, res) => { const e = stockBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await stockBrief(req.query, readNews); res.status(status).json(body); }));
+app.get("/macro/brief", cached("/macro/brief", async (req, res) => { const e = macroBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await macroBrief(req.query, readNews); res.status(status).json(body); }));
+
+// ---------- remote MCP (Streamable HTTP, JSON-RPC 2.0), free: payment happens on the forwarded paid route ----------
+let openapiCache = { at: 0, spec: null };
+async function localOpenApi() {
+  if (openapiCache.spec && Date.now() - openapiCache.at < 60_000) return openapiCache.spec;
+  const r = await fetch(`http://127.0.0.1:${serverPort()}/openapi.json`, { headers: { accept: "application/json" } });
+  if (!r.ok) throw new Error(`openapi.json HTTP ${r.status}`);
+  openapiCache = { at: Date.now(), spec: await r.json() };
+  return openapiCache.spec;
+}
+let httpServer = null;
+const serverPort = () => httpServer?.address()?.port || PORT;
+const publicBase = (req) => PUBLIC_URL || (req.host ? `${req.protocol}://${req.host}` : DEFAULT_PUBLIC_URL);
+const MCP_CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID, PAYMENT-SIGNATURE, X-PAYMENT",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE" };
+app.options("/mcp", (_req, res) => res.set(MCP_CORS).sendStatus(204));
+app.get("/mcp", async (req, res) => {
+  let toolCount = null;
+  try { toolCount = specToRemoteTools(await localOpenApi()).length; } catch { toolCount = DISCOVERY_ROUTES.length; }
+  res.set(MCP_CORS).set("Cache-Control", "public, max-age=300").json(discoveryCard({ publicUrl: publicBase(req), toolCount }));
+});
+app.delete("/mcp", (_req, res) => res.set(MCP_CORS).sendStatus(405)); // stateless: no sessions to terminate
+app.post("/mcp", express.json({ limit: "1mb", type: ["application/json", "application/*+json"] }), async (req, res) => {
+  res.set(MCP_CORS);
+  const ctx = {
+    getSpec: localOpenApi,
+    localBase: `http://127.0.0.1:${serverPort()}`,
+    publicUrl: publicBase(req),
+    paymentHeaders: { "payment-signature": req.get("payment-signature"), "x-payment": req.get("x-payment") },
+  };
+  const body = req.body;
+  if (Array.isArray(body)) { // JSON-RPC batch
+    if (!body.length) return res.status(400).json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request: empty batch" } });
+    const out = [];
+    for (const m of body) { const r = await handleRpc(m, ctx); if (r.body) out.push(r.body); for (const [k, v] of Object.entries(r.headers || {})) res.set(k, v); }
+    return out.length ? res.status(200).json(out) : res.status(202).end();
+  }
+  const r = await handleRpc(body, ctx);
+  for (const [k, v] of Object.entries(r.headers || {})) res.set(k, v);
+  return r.body ? res.status(r.status).json(r.body) : res.status(r.status).end();
+});
+// Malformed JSON body on /mcp -> JSON-RPC parse error
+app.use("/mcp", (err, _req, res, next) => {
+  if (err && (err.type === "entity.parse.failed" || err.type === "entity.too.large")) {
+    return res.set(MCP_CORS).status(err.type === "entity.too.large" ? 413 : 400).json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+  }
+  next(err);
+});
 
 
 app.get('/agents.json', async (req, res) => {
@@ -1929,4 +2013,4 @@ app.get('/.well-known/x402apis.txt', (req, res) => {
 });
 
 autoloader.start();
-app.listen(PORT, HOST, () => console.log(`proxy=${describeProxy(proxyConfig())} x402-news listening on ${HOST}:${PORT} mode=${MODE} network=${NETWORK} facilitator=${FACILITATOR_TYPE} price=${PRICE} payTo=${PAY_TO || "-"} ingest=${INGEST_TOKEN ? "on" : "off"} parser=${parserConfigured() ? "on" : "off"} file=${NEWS_FILE}`));
+httpServer = app.listen(PORT, HOST, () => console.log(`proxy=${describeProxy(proxyConfig())} x402-news listening on ${HOST}:${PORT} mode=${MODE} network=${NETWORK} facilitator=${FACILITATOR_TYPE} price=${PRICE} payTo=${PAY_TO || "-"} ingest=${INGEST_TOKEN ? "on" : "off"} parser=${parserConfigured() ? "on" : "off"} file=${NEWS_FILE}`));

@@ -1,6 +1,6 @@
 # x402-markettwits-news
 
-x402-paid HTTP API for AI agents: web search, web page text extraction, crypto prices, funding, whales, derivatives and DEX pairs, crypto and stock briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, and English translations of MarketTwits (t.me/markettwits) market news. Bonus specialty: Russian market data (Bank of Russia, MOEX, Rosstat) and public Telegram channels.
+x402-paid HTTP API for AI agents: web search, web page text extraction, crypto prices, funding, whales, derivatives and DEX pairs, crypto, stock and macro briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, and English translations of MarketTwits (t.me/markettwits) market news. Bonus specialty: Russian market data (Bank of Russia, MOEX, Rosstat) and public Telegram channels.
 Built with Express and the official x402 v2 packages (`@x402/express`, `@x402/core`, `@x402/evm`).
 
 ## Endpoints
@@ -56,6 +56,7 @@ Built with Express and the official x402 v2 packages (`@x402/express`, `@x402/co
 | `GET /weather?city=Moscow&days=3` | **x402: $0.002 USDC** | current weather and daily forecast for a city (Open-Meteo geocoding + forecast, MET Norway fallback); `days` 1-7 (default 3); unknown city → 404; 10 min cache |
 | `GET /crypto/brief?symbol=BTC` | **x402: $0.008 USDC** | combo: spot price, funding rate, derivatives (open interest, long/short ratio, liquidations), top 5 whale trades and sentiment fetched in parallel: `{symbol, fetchedAt, price, funding, derivatives, whales, sentiment, sources_ok, partial, errors}`; a failed part is `null` and listed in `errors`; 200 if at least 2 of 5 parts succeed, else 502 (not settled) |
 | `GET /stock/brief?symbol=AAPL` | **x402: $0.008 USDC** | combo: stock quote, 5 latest SEC EDGAR filings and up to 5 recent MarketTwits news items mentioning the ticker or company: `{symbol, fetchedAt, quote, secFilings, news, sources_ok, partial, errors}`; 200 if the quote or SEC filings succeed, else 502 (not settled); news never fails |
+| `GET /macro/brief?hours=24` | **x402: $0.008 USDC** | combo: sectioned MarketTwits macro digest of the last N hours (central banks, macro data, energy, geopolitics), top Fed/rates and recession prediction markets (Polymarket/Kalshi), official CBR FX rates USD/EUR/CNY and crypto Fear & Greed + trending coins, fetched in parallel: `{fetchedAt, hours, newsDigest, predictionMarkets, fx, cryptoSentiment, sources_ok, partial, errors}`; `hours` 1-168 (default 24), non-numeric `hours` -> 400 before payment; 200 if at least 2 of 4 parts succeed, else 502 (not settled) |
 | `GET /admin/product-probe?url=` | `Authorization: Bearer <INGEST_TOKEN>` | diagnostic: same fetch logic without cache, returns result or the per-upstream errors; `&op=compare|monitor|history` or `&op=news-since|news-movers|news-country|news-data-surprises|news-sentiment|news-digest` or `&op=ru-fx|ru-key-rate|moex-quote|moex-index|moex-movers|ru-fuel|tg-latest|tg-search` or `&op=alerts-price|alerts-news|alerts-fx|alerts-digest` (+ that route's params) runs the paid logic without payment and returns `{ok, op, status, ms, body}`; not in OpenAPI |
 | `GET /openapi.json` | free, CORS `*` | OpenAPI 3.1 discovery doc for x402scan / agentcash (network, price, payTo from live config) |
 | `POST /ingest` | `Authorization: Bearer <INGEST_TOKEN>` | one item or an array; dedupe by id; 401 bad token; 404 if `INGEST_TOKEN` unset |
@@ -183,9 +184,18 @@ existing proxy/direct chain. 400-before-payment / 402 / settle-only-on-2xx are u
 Security: the parser is protected only by the bearer token over plain HTTP (Render has no static egress IPs to
 allow-list). Keep the token secret, rotate it with `--reset-token`, and put it behind HTTPS (e.g. Caddy) when possible.
 
+## Remote MCP endpoint (`POST /mcp`)
+The server also speaks MCP directly over Streamable HTTP at **https://x402-markettwits-news.onrender.com/mcp** (JSON-RPC 2.0, JSON responses, stateless):
+- `GET /mcp` - free JSON discovery card (endpoint URL, methods, tool count, auto-paying client).
+- `POST /mcp` with `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` - `initialize`, `ping`, `tools/list` (45 tools, same names as the npm package) and `notifications/initialized` (202) are free.
+- `tools/call` forwards to the matching paid GET route, passing through the `PAYMENT-SIGNATURE` (or `X-PAYMENT`) header of the POST. Paid 200 -> tool result with the JSON; unpaid 402 -> tool result with `isError: true` and the x402 `paymentRequired` challenge (price, payTo, network) plus instructions. Clients that cannot attach payment headers can use `npx -y x402-markettwits-mcp`, which pays automatically.
+
+## Response cache (`X-Cache`)
+Hot paid routes cache successful upstream JSON in memory for a few seconds: 15 s for `/crypto/price`, `/crypto/funding`, `/crypto/derivatives`, `/crypto/dex`, `/crypto/brief`, `/stocks/quote`; 30 s for `/crypto/whales`, `/crypto/sentiment`, `/predict/markets`, `/stock/brief`, `/macro/brief`; 60 s for `/sec/filings`, `/weather`. Responses carry `X-Cache: HIT` or `X-Cache: MISS`. Only the upstream data is cached: every call is still paid via x402 as usual, and errors (400/404/502) are never cached. Max 500 entries (LRU).
+
 ## MCP server (`mcp/`)
 `mcp/` is a separate, publish-ready npm package: **`x402-markettwits-mcp`**. It is a stdio MCP server with one tool
-per paid endpoint (44 listed; 4 Wildberries routes are hidden from discovery while the WB parser is offline); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
+per paid endpoint (45 listed; 4 Wildberries routes are hidden from discovery while the WB parser is offline); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
 snapshot. Calls are auto-paid with `@x402/fetch` + `@x402/evm` from `X402_PRIVATE_KEY`, capped at
 `X402_MAX_PAYMENT_USD` (default $0.02) per call. See [mcp/README.md](mcp/README.md). It is not part of the Render build
 (the root `npm ci` ignores it).

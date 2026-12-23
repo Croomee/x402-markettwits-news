@@ -99,3 +99,72 @@ export async function stockBrief(q, readNews = () => [], fns = {}) {
   if (ok.length === 0) return [502, { error: "upstream_unavailable", detail: "both stock quote and SEC filings failed", ...body }];
   return [200, body];
 }
+
+// ---------- GET /macro/brief?hours=24 ($0.008) ----------
+import { digest as newsDigestFn, parseNumParam } from "./news-logic.mjs";
+import { getFx } from "./ru-data.mjs";
+import { predictMarketsData } from "./market-extra.mjs";
+
+export const MACRO_HOURS = { def: 24, min: 1, max: 168 };
+/** null when hours is valid (or absent -> default); otherwise an error message. */
+export function macroBriefInputError(q) {
+  return parseNumParam(q.hours, MACRO_HOURS) === null ? "hours must be a number (1-168, default 24)" : null;
+}
+export const macroBriefHours = (q) => parseNumParam(q.hours, MACRO_HOURS) ?? MACRO_HOURS.def;
+
+const MACRO_SECTIONS = ["central_banks", "macro", "energy", "geopolitics"];
+/** Keeps the macro-relevant digest sections (central banks, macro data, energy, geopolitics). */
+function macroDigest(d) {
+  const sections = Object.fromEntries(MACRO_SECTIONS.filter((k) => d.sections?.[k]).map((k) => [k, d.sections[k]]));
+  return { ...d, sections };
+}
+
+const eventKey = (e) => `${e.venue || ""}:${e.id || e.slug || e.title || e.question || JSON.stringify(e).slice(0, 80)}`;
+
+/** Top macro prediction markets: "fed rate" and "recession" searches on Polymarket/Kalshi, merged and de-duplicated, up to 5. */
+async function macroPredictionMarkets(predict, limit = 5) {
+  const queries = ["fed rate", "recession"];
+  const res = await Promise.allSettled(queries.map((q) => predict({ q, venue: "all", limit: String(limit) })));
+  const okRes = res.filter((r) => r.status === "fulfilled").map((r) => r.value);
+  if (!okRes.length) throw new Error(res.map((r, i) => `${queries[i]}: ${errText(r.reason)}`).join("; "));
+  const seen = new Set(), events = [];
+  for (let i = 0; events.length < limit; i++) {
+    let any = false;
+    for (const r of okRes) {
+      const e = r.events?.[i];
+      if (!e) continue;
+      any = true;
+      const k = eventKey(e);
+      if (!seen.has(k) && events.length < limit) { seen.add(k); events.push(e); }
+    }
+    if (!any) break;
+  }
+  return { queries, count: events.length, events, sources: [...new Set(okRes.flatMap((r) => r.sources || []))],
+    ...(okRes.length < queries.length ? { partial: true } : {}) };
+}
+
+const defaultMacro = { predict: predictMarketsData, fx: getFx, sentiment: cryptoSentimentData, digest: newsDigestFn };
+
+/**
+ * -> [status, body]. Parts: newsDigest (MarketTwits sectioned digest, never fails), predictionMarkets, fx (CBR USD/EUR/CNY),
+ * cryptoSentiment. 200 if at least 2 parts succeed, otherwise 502.
+ */
+export async function macroBrief(q, readNews = () => [], fns = {}) {
+  const f = { ...defaultMacro, ...fns };
+  const hours = macroBriefHours(q);
+  const { values, errors, ok } = await settleAll({
+    newsDigest: () => {
+      let items = [];
+      try { items = readNews() || []; } catch { items = []; }
+      try { return macroDigest(f.digest(items, hours)); }
+      catch (e) { return { hours, count: 0, sections: {}, note: "news digest unavailable: " + errText(e) }; }
+    },
+    predictionMarkets: () => macroPredictionMarkets(f.predict, 5),
+    fx: () => f.fx({ codes: ["USD", "EUR", "CNY"] }),
+    cryptoSentiment: () => f.sentiment({ limit: "10" }),
+  });
+  const body = { fetchedAt: new Date().toISOString(), hours, newsDigest: values.newsDigest, predictionMarkets: values.predictionMarkets,
+    fx: values.fx, cryptoSentiment: values.cryptoSentiment, sources_ok: ok, partial: ok.length < 4, errors };
+  if (ok.length < 2) return [502, { error: "upstream_unavailable", detail: "fewer than 2 macro sources answered", ...body }];
+  return [200, body];
+}
