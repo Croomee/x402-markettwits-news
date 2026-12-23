@@ -30,7 +30,7 @@ async function startServer(env) {
   throw new Error(`server did not start: ${log}`);
 }
 
-test("GET / is free JSON with 46 prices from the paid route table; paid routes still 402", async (t) => {
+test("GET / is free JSON with 44 listed prices from the paid route table; paid routes still 402", async (t) => {
   // paid mode against a local stub facilitator that only answers /supported (no verify/settle happens for unpaid requests)
   const fac = http.createServer((req, res) => {
     res.setHeader("content-type", "application/json");
@@ -55,8 +55,8 @@ test("GET / is free JSON with 46 prices from the paid route table; paid routes s
   assert.equal(body.links.x402scan, "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d");
   assert.equal(body.links.mcp.package, "x402-markettwits-mcp");
   assert.equal(body.links.mcp.install, "npx -y x402-markettwits-mcp");
-  assert.equal(body.prices.length, 46);
-  assert.equal(body.paid_endpoints, 46);
+  assert.equal(body.prices.length, 44);
+  assert.equal(body.paid_endpoints, 44);
   const byPath = Object.fromEntries(body.prices.map((p) => [p.path, p]));
   assert.equal(byPath["/ru/fx"].price_usd, "0.001");
   assert.equal(byPath["/news/latest"].price_usd, "0.0015");
@@ -70,7 +70,7 @@ test("GET / is free JSON with 46 prices from the paid route table; paid routes s
   // price list matches the OpenAPI paid operations exactly (single source)
   const spec = await (await fetch(`${base}/openapi.json`)).json();
   const paidOps = Object.entries(spec.paths).filter(([, it]) => it.get?.["x-payment-info"]);
-  assert.equal(paidOps.length, 46);
+  assert.equal(paidOps.length, 44);
   for (const [p, it] of paidOps) assert.equal(byPath[p].price_usd, it.get["x-payment-info"].price.amount, p);
   assert.ok(spec.paths["/"], "free op documented");
   assert.equal(spec.paths["/"].get["x-payment-info"], undefined);
@@ -82,7 +82,16 @@ test("GET / is free JSON with 46 prices from the paid route table; paid routes s
   // alerts + daily digest: 402 challenge with the right USDC amount (6 decimals) and bazaar metadata; bad params -> 400 before payment
   const NEW = { "/alerts/price": ["0.0025", "2500"], "/alerts/news": ["0.002", "2000"], "/alerts/fx": ["0.0015", "1500"], "/digest/daily": ["0.005", "5000"],
     "/search/web": ["0.005", "5000"], "/page/text": ["0.006", "6000"], "/crypto/price": ["0.001", "1000"], "/crypto/whales": ["0.005", "5000"], "/crypto/funding": ["0.003", "3000"], "/ai/summarize": ["0.004", "4000"] };
+  const HIDDEN = new Set(["/product/info", "/product/compare", "/product/monitor", "/alerts/price"]);
+  for (const h of HIDDEN) { assert.equal(byPath[h], undefined, h + " hidden from GET /"); assert.equal(spec.paths[h], undefined, h + " hidden from openapi"); }
+  assert.ok(byPath["/product/history"], "/product/history stays listed");
   for (const [p, [usd, amount]] of Object.entries(NEW)) {
+    if (HIDDEN.has(p)) { // hidden from discovery, but still a paid route for direct callers
+      const rh = await fetch(`${base}${p}`);
+      assert.equal(rh.status, 402, p);
+      assert.equal(JSON.parse(Buffer.from(rh.headers.get("payment-required"), "base64").toString("utf8")).accepts[0].amount, amount, p);
+      continue;
+    }
     assert.equal(byPath[p].price_usd, usd, p);
     const op = spec.paths[p].get;
     assert.ok(op.description.length < 400, `${p} description ${op.description.length} chars`);

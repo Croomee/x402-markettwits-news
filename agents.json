@@ -1,6 +1,6 @@
 {
-  "name": "MarketTwits News",
-  "description": "Paid real-time Russian and global market news from the MarketTwits Telegram channel (translated to English), plus Bank of Russia FX rates, MOEX quotes, Rosstat data, public Telegram channels, Wildberries/Ozon product information, price/news/FX alerts and a daily Russia market digest. Pay per request in USDC on Base via x402.",
+  "name": "x402 Market & Web Data API",
+  "description": "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto and stock briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news (English), AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channels. Pay per request in USDC on Base via x402.",
   "url": "https://x402-markettwits-news.onrender.com",
   "openapi": "https://x402-markettwits-news.onrender.com/openapi.json",
   "mcp": {
@@ -14,9 +14,9 @@
     "network": "eip155:8453",
     "protocol": "x402",
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
-    "range_usd": "0.001-0.006"
+    "range_usd": "0.001-0.008"
   },
-  "paid_endpoints": 46,
+  "paid_endpoints": 44,
   "endpoints": [
     {
       "method": "GET",
@@ -158,33 +158,9 @@
     },
     {
       "method": "GET",
-      "path": "/product/info",
-      "price_usd": "0.002",
-      "description": "Wildberries / Ozon product card: title, price (RUB), rating, reviews, stock"
-    },
-    {
-      "method": "GET",
-      "path": "/product/compare",
-      "price_usd": "0.003",
-      "description": "Compare 2-5 Wildberries products: prices, cheapest, price spread, stock"
-    },
-    {
-      "method": "GET",
-      "path": "/product/monitor",
-      "price_usd": "0.0025",
-      "description": "Price-target check for one product: is the current price at or below target_price?"
-    },
-    {
-      "method": "GET",
       "path": "/product/history",
       "price_usd": "0.002",
       "description": "Wildberries price history: weekly CDN points + observed + live price, min/max/avg, 30-day change"
-    },
-    {
-      "method": "GET",
-      "path": "/alerts/price",
-      "price_usd": "0.0025",
-      "description": "Price-drop alert: is a Wildberries product at or below your target price?"
     },
     {
       "method": "GET",
@@ -293,34 +269,50 @@
       "path": "/weather",
       "price_usd": "0.002",
       "description": "Current weather and daily forecast for a city"
+    },
+    {
+      "method": "GET",
+      "path": "/crypto/brief",
+      "price_usd": "0.008",
+      "description": "Crypto brief: spot price, funding rate, derivatives (OI, long/short, liquidations), whale trades and sentiment in one call"
+    },
+    {
+      "method": "GET",
+      "path": "/stock/brief",
+      "price_usd": "0.008",
+      "description": "Stock brief: quote, 5 latest SEC EDGAR filings and recent MarketTwits news for a ticker in one call"
     }
   ],
   "tags": [
+    "web-search",
+    "page-extraction",
+    "crypto",
+    "crypto-price",
+    "funding",
+    "whales",
+    "derivatives",
+    "dex",
+    "sentiment",
+    "prediction-markets",
+    "polymarket",
+    "kalshi",
+    "stocks",
+    "sec",
+    "briefs",
     "news",
+    "markettwits",
     "finance",
-    "russia",
-    "telegram",
-    "wildberries",
-    "ozon",
+    "market-data",
+    "ai",
+    "weather",
+    "x402",
     "moex",
     "cbr",
     "rosstat",
-    "x402",
-    "market-data",
+    "russia",
+    "telegram",
     "alerts",
-    "digest",
-    "web-search",
-    "crypto",
-    "derivatives",
-    "whales",
-    "ai-summarize",
-    "prediction-markets",
-    "stocks",
-    "sec",
-    "sentiment",
-    "dex",
-    "ai-safety",
-    "weather"
+    "digest"
   ],
   "x402scan": "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d",
   "repository": "https://github.com/Croomee/x402-markettwits-news"

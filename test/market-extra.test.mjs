@@ -236,7 +236,7 @@ test("paid mode: 9 new routes return 402 with the right amount; bad input return
   }
   const spec = await (await fetch(base + "/openapi.json")).json();
   const paid = Object.entries(spec.paths).filter(([, it]) => it.get?.["x-payment-info"]);
-  assert.equal(paid.length, 46);
+  assert.equal(paid.length, 44);
   for (const [probe, , amt] of routes) {
     const op = spec.paths[probe]?.get;
     assert.ok(op?.["x-payment-info"], probe + " in openapi");
@@ -244,14 +244,14 @@ test("paid mode: 9 new routes return 402 with the right amount; bad input return
     assert.ok(op.responses?.["400"], probe + " documents 400");
   }
   const agents = await (await fetch(base + "/agents.json")).json();
-  assert.equal(agents.paid_endpoints, 46);
-  assert.equal(agents.endpoints.length, 46);
+  assert.equal(agents.paid_endpoints, 44);
+  assert.equal(agents.endpoints.length, 44);
   for (const [probe] of routes) assert.ok(agents.endpoints.some((e) => e.path === probe), probe + " in agents.json");
   const llms = await (await fetch(base + "/llms.txt")).text();
-  assert.match(llms, /46 paid endpoints/);
+  assert.match(llms, /44 paid endpoints/);
   for (const [probe] of routes) assert.ok(llms.includes(probe), probe + " in llms.txt");
   const idx = await (await fetch(base + "/")).json();
-  assert.equal(idx.paid_endpoints, 46);
+  assert.equal(idx.paid_endpoints, 44);
 });
 
 test("DEV_MODE=1: /ai/prompt-injection answers locally with a verdict", async (t) => {

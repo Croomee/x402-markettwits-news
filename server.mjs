@@ -36,6 +36,7 @@ import { createNewsAutoloader } from "./news-autoload.mjs";
 import { predictMarketsInputError, predictMarketsData, stockSymbolInputError, stockQuoteData, stockHistoryInputError, stockHistoryData,
   secFilingsInputError, secFilingsData, cryptoDerivativesInputError, cryptoDerivativesData, cryptoSentimentInputError, cryptoSentimentData,
   cryptoDexInputError, cryptoDexData, promptInjectionInputError, promptInjectionData, weatherInputError, weatherData } from "./market-extra.mjs";
+import { cryptoBriefInputError, stockBriefInputError, cryptoBrief, stockBrief } from "./briefs.mjs";
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1079,8 +1080,53 @@ const PAID_ROUTES = [
       forecast: [{ date: "2026-12-20", conditions: "Snow grains", temp_max_c: 0.5, temp_min_c: -0.4, precipitation_mm: 1.6 }],
       source: "Open-Meteo (geocoding-api.open-meteo.com, api.open-meteo.com)", cached: false, fetched_at: "2026-12-20T16:00:00Z" },
     extraResponses: { ...NOT_FOUND_404("City not found."), ...DATA_502("Open-Meteo / MET Norway") } },
+  { path: "/crypto/brief", operationId: "getCryptoBrief", price: "$0.008", tags: ["crypto", "brief"],
+    summary: "Crypto brief: price, funding, derivatives, whales and sentiment in one call",
+    description: "One aggregated crypto snapshot for a symbol: spot price and 24h change, perpetual funding rate, derivatives (open interest, long/short ratio, liquidations), " +
+      "top 5 whale trades and market sentiment (Fear & Greed, trending coins). Sub-sources are fetched in parallel; a failed part is null and listed in errors. " +
+      "200 if at least 2 of 5 parts succeed, otherwise 502 (not charged).",
+    params: { symbol: { type: "string", minLength: 1, maxLength: 15, description: "Crypto symbol, e.g. BTC, ETH, SOL" } },
+    required: ["symbol"], badRequest: true, example: { symbol: "BTC" },
+    badRequestText: "symbol missing (with a payment attached), empty or not 1-15 alphanumeric chars. Returned before payment.",
+    outputSchema: { type: "object", required: ["symbol", "fetchedAt", "price", "funding", "derivatives", "whales", "sentiment", "errors"], properties: {
+      symbol: STR, fetchedAt: { type: "string", format: "date-time" }, price: { type: ["object", "null"] }, funding: { type: ["object", "null"] },
+      derivatives: { type: ["object", "null"] }, whales: { type: ["object", "null"] }, sentiment: { type: ["object", "null"] },
+      sources_ok: { type: "array", items: STR }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Combined crypto brief (failed parts are null and listed in errors)",
+    outputExample: { symbol: "BTC", fetchedAt: "2026-12-23T08:00:00Z",
+      price: { symbol: "BTC", currency: "USD", price: 87300, change_24h_pct: 1.42, source: "CoinGecko (api.coingecko.com)" },
+      funding: { symbol: "BTC", exchange: "OKX", funding_rate_pct: 0.0085, annualized_rate_pct: 9.3, mark_price: 87340.4 },
+      derivatives: { symbol: "BTC", open_interest_usd: 1517856305.99, long_short_ratio: 1.12 },
+      whales: { token: "BTC", large_trades: [{ side: "buy", price: 87310, usd_value: 24117.6 }] },
+      sentiment: { fear_greed: { value: 42, classification: "Fear" } },
+      sources_ok: ["price", "funding", "derivatives", "whales", "sentiment"], partial: false, errors: {} },
+    extraResponses: DATA_502("fewer than 2 crypto sources") },
+  { path: "/stock/brief", operationId: "getStockBrief", price: "$0.008", tags: ["stocks", "sec", "brief"],
+    summary: "Stock brief: quote, latest SEC filings and recent MarketTwits news in one call",
+    description: "One aggregated stock snapshot for a ticker: live quote (price, change, day range, 52-week range), the 5 latest SEC EDGAR filings with links, " +
+      "and up to 5 recent MarketTwits news items mentioning the ticker or company. Quote and filings are fetched in parallel; a failed part is null and listed in errors. " +
+      "200 if the quote or the SEC filings succeed, otherwise 502 (not charged).",
+    params: { symbol: { type: "string", minLength: 1, maxLength: 15, description: "Stock ticker, e.g. AAPL, TSLA, BRK-B" } },
+    required: ["symbol"], badRequest: true, example: { symbol: "AAPL" },
+    badRequestText: "symbol missing (with a payment attached) or not a valid ticker (1-15 chars: letters, digits, '.', '-', '^', '='). Returned before payment.",
+    outputSchema: { type: "object", required: ["symbol", "fetchedAt", "quote", "secFilings", "news", "errors"], properties: {
+      symbol: STR, fetchedAt: { type: "string", format: "date-time" }, quote: { type: ["object", "null"] }, secFilings: { type: ["object", "null"] },
+      news: { type: "object", properties: { query: { type: "array", items: STR }, count: INT, items: { type: "array", items: { type: "object" } } } },
+      sources_ok: { type: "array", items: STR }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Combined stock brief (a failed part is null and listed in errors)",
+    outputExample: { symbol: "AAPL", fetchedAt: "2026-12-23T08:00:00Z",
+      quote: { symbol: "AAPL", name: "Apple Inc.", exchange: "NasdaqGS", currency: "USD", price: 251.3, change_pct: 0.84 },
+      secFilings: { ticker: "AAPL", company: "Apple Inc.", count: 5, filings: [{ form: "8-K", filing_date: "2026-12-18", filing_url: "https://www.sec.gov/Archives/edgar/data/320193/..." }] },
+      news: { query: ["AAPL", "apple"], count: 1, items: [{ id: 389812, published_at: "2026-12-22T14:05:00Z", importance: "high", text_en: "#AAPL: Apple supplier update" }] },
+      sources_ok: ["quote", "secFilings"], partial: false, errors: {} },
+    extraResponses: DATA_502("stock quote and SEC filings") },
 ];
 const routePrice = (r) => r.price || PRICE;
+// Wildberries routes hidden from discovery/showcase (openapi, GET /, MCP tools) while the WB parser VPS is offline and
+// card.wb.ru answers 403. Their Express handlers and x402 payment stay in place, so direct callers keep working.
+// To re-enable: empty this set (and restore the entries in agents.json / llms.txt), then regenerate mcp/openapi.snapshot.json.
+const HIDDEN_FROM_DISCOVERY = new Set(["/product/info", "/product/compare", "/product/monitor", "/alerts/price"]);
+const DISCOVERY_ROUTES = PAID_ROUTES.filter((r) => !HIDDEN_FROM_DISCOVERY.has(r.path));
 const LIST_OUTPUT_SCHEMA = (itemSchema) => ({
   type: "object", required: ["count", "items"],
   properties: { count: { type: "integer" }, items: { type: "array", items: itemSchema } },
@@ -1096,7 +1142,7 @@ app.get("/openapi.json", async (req, res) => {
     protocols: [{ x402: { network: NETWORK, scheme: "exact", payTo: PAY_TO, asset: info.asset, amount: info.amount } }],
   });
   const paidPaths = {};
-  for (const r of PAID_ROUTES) {
+  for (const r of DISCOVERY_ROUTES) {
     const info = await resolveAsset(routePrice(r));
     paidPaths[r.path] = { get: {
       operationId: r.operationId, summary: r.summary, description: r.description, tags: r.tags || ["news"], security: [],
@@ -1125,15 +1171,20 @@ app.get("/openapi.json", async (req, res) => {
   const doc = {
     openapi: "3.1.0",
     info: {
-      title: "MarketTwits News (English) — x402",
-      version: "1.0.0",
-      description: "Real-time English translations of MarketTwits (top Russian financial Telegram channel). Covers macro, " +
-        "central banks, oil/commodities, geopolitics, equities and crypto. Items are tagged high/medium importance and " +
-        "updated every few minutes. Ideal for trading bots and news agents. Also sells Russian market data (CBR FX and key rate, " +
-        "MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram channel reading/search and Wildberries/Ozon product data.",
-      "x-guidance": `Forty-six paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
+      title: "x402 Market & Web Data API (MarketTwits news)",
+      version: "1.1.0",
+      description: "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, " +
+        "derivatives and DEX pairs, crypto and stock briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, " +
+        "real-time English translations of MarketTwits market news (macro, central banks, oil/commodities, geopolitics, equities, crypto), AI text tools and weather. " +
+        "Bonus specialty: Russian market data (CBR FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channel reading/search.",
+      "x-guidance": `Forty-four paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
         `${paid ? `, payTo ${PAY_TO}` : ""}). Feed endpoints, ${PRICE} each: ` +
-        `GET /news/latest?limit=N - full feed (high+medium), use for polling/monitoring all market news. ` +
+        `Start here: GET /search/web?q=QUERY ($0.005) web search; GET /page/text?url=URL ($0.006) page text extraction; ` +
+        `GET /crypto/price ($0.001), /crypto/funding ($0.003), /crypto/whales ($0.005), /crypto/derivatives ($0.004), /crypto/dex ($0.003), /crypto/sentiment ($0.002); ` +
+        `GET /crypto/brief?symbol=BTC ($0.008) - price + funding + derivatives + whales + sentiment in one call; ` +
+        `GET /predict/markets?q=fed+rate ($0.005) - Polymarket/Kalshi; GET /stocks/quote?symbol=AAPL ($0.005), /stocks/history, /sec/filings?ticker=AAPL; ` +
+        `GET /stock/brief?symbol=AAPL ($0.008) - quote + latest SEC filings + recent MarketTwits news in one call. ` +
+        `MarketTwits news: GET /news/latest?limit=N - full feed (high+medium), use for polling/monitoring all market news. ` +
         `GET /news/important?limit=N - only importance=high, use when you want market-moving headlines only. ` +
         `GET /news/search?q=WORDS&limit=N - case-insensitive keyword search (all words must match; '#oil' and 'oil' both work), ` +
         `use for a topic/ticker/country (e.g. q=oil, q=Fed rates, q=BTC). limit is 1-50 (default 20); results newest first. ` +
@@ -1164,18 +1215,7 @@ app.get("/openapi.json", async (req, res) => {
         `Telegram: GET /tg/channel/latest?channel=NAME&limit=20 ($0.002) - newest posts of a public channel (id, date, text, views, link); ` +
         `GET /tg/search?q=WORDS&channels=a,b ($0.003) - keyword search across up to 5 public channels. Upstream failures return 502 and unknown ticker/index/channel 404, ` +
         `neither is settled; invalid parameters return 400 before payment. ` +
-        `Marketplace endpoint: GET /product/info?url=PRODUCT_URL ($0.002) - live Wildberries (wildberries.ru/wb.ru /catalog/<id>/) or ` +
-        `Ozon (ozon.ru /product/<slug>-<id>/) product data {source, product_id, title, price:{amount, currency:'RUB', original_amount?}, ` +
-        `rating, reviews_count, availability, in_stock}; a bad or foreign url returns 400 before payment, and if the marketplace ` +
-        `blocks/fails it returns 502 upstream_unavailable without settling the payment. ` +
-        `GET /product/compare?urls=URL1,URL2[,...] ($0.003) - 2-${COMPARE_MAX} products (or repeat url=): items with price/original_price/in_stock/rating, ` +
-        `cheapest, most_expensive, price_diff {abs, percent}, in_stock_count, all_in_stock; per-item errors allowed, 502 if fewer than 2 priced. ` +
-        `GET /product/monitor?url=URL&target_price=RUB ($0.0025) - below_target (current <= target and not out of stock), current_price, diff_abs/diff_percent, in_stock; ` +
-        `out-of-stock without a price -> 200 below_target:false current_price:null. ` +
-        `GET /product/history?url=URL ($0.002) - Wildberries weekly CDN price points + observed + live price, min/max/avg, change_30d, ` +
-        `history_limited when only the current price exists. Wildberries works via a headless-browser parser; Ozon is currently blocked (502, not charged). ` +
-        `Alerts and digest: GET /alerts/price?url=URL&target_price=RUB ($0.0025) - triggered when a Wildberries product is at/below target and in stock ` +
-        `(Ozon accepted but currently blocked: 502, not charged); GET /alerts/news?q=oil,OPEC&since=ID_OR_ISO&match=any ($0.002) - new HIGH-importance items ` +
+        `Alerts: GET /alerts/news?q=oil,OPEC&since=ID_OR_ISO&match=any ($0.002) - new HIGH-importance items ` +
         `matching the keywords since an item id (as /news/since) or ISO time (default 24h): {triggered, count, items, next_since}; ` +
         `GET /alerts/fx?code=USD&min=75&max=95 ($0.0015) - official CBR rate vs a band: {triggered, rate, breach below_min|above_max|null, date}; ` +
         `GET /digest/daily?limit=7 ($0.005) - CBR key rate, USD/EUR/CNY, Rosstat fuel (null with a note if Rosstat is slow) and top high news of 24h. ` +
@@ -1248,8 +1288,10 @@ const priceUsd = (p) => String(p).replace(/^\$/, "").trim();
 function buildIndex() {
   return {
     service: "x402-markettwits-news",
-    description: "Russian and global market news from the MarketTwits Telegram channel (translated to English), plus Bank of Russia (CBR), " +
-      "Moscow Exchange (MOEX), Rosstat and public Telegram channel data. Paid per call via x402 in USDC on Base (eip155:8453).",
+    description: "Pay-per-call data API for AI agents: web search, page text extraction, crypto prices, funding, whales, derivatives and DEX pairs, " +
+      "crypto and stock briefs (/crypto/brief, /stock/brief), Polymarket/Kalshi prediction markets, US stock quotes, SEC EDGAR filings, and real-time " +
+      "MarketTwits market news translated to English. Bonus specialty: Bank of Russia (CBR), Moscow Exchange (MOEX), Rosstat and public Telegram channel data. " +
+      "Paid per call via x402 in USDC on Base (eip155:8453).",
     mode: MODE,
     payment: { protocol: "x402", version: 2, scheme: "exact", asset: "USDC", network: NETWORK, payTo: PAY_TO || null },
     payTo: PAY_TO || null,
@@ -1261,8 +1303,8 @@ function buildIndex() {
       mcp: { package: MCP_PACKAGE, npm: `https://www.npmjs.com/package/${MCP_PACKAGE}`, install: `npx -y ${MCP_PACKAGE}` },
       repo: REPO_URL,
     },
-    paid_endpoints: PAID_ROUTES.length,
-    prices: PAID_ROUTES.map((r) => ({ method: "GET", path: r.path, price_usd: priceUsd(routePrice(r)), description: r.summary })),
+    paid_endpoints: DISCOVERY_ROUTES.length,
+    prices: DISCOVERY_ROUTES.map((r) => ({ method: "GET", path: r.path, price_usd: priceUsd(routePrice(r)), description: r.summary })),
   };
 }
 app.get("/", (_req, res) => res.set("Access-Control-Allow-Origin", "*").json(buildIndex()));
@@ -1505,6 +1547,17 @@ app.get("/ai/prompt-injection", (req, res, next) => {
 app.get("/weather", (req, res, next) => {
   if (!anyPresent(req, ["city", "days"]) && !hasPayment(req)) return next();
   const e = weatherInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+// combo briefs: invalid symbol -> 400 before payment; missing symbol without payment -> 402 (discovery probes).
+app.get("/crypto/brief", (req, res, next) => {
+  if (!anyPresent(req, ["symbol"]) && !hasPayment(req)) return next();
+  const e = cryptoBriefInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/stock/brief", (req, res, next) => {
+  if (!anyPresent(req, ["symbol"]) && !hasPayment(req)) return next();
+  const e = stockBriefInputError(req.query);
   return e ? res.status(400).json({ error: e }) : next();
 });
 app.get("/crypto/sentiment", (req, res, next) => {
@@ -1844,6 +1897,8 @@ app.get("/crypto/sentiment", async (req, res) => { const [status, body] = await 
 app.get("/crypto/dex", async (req, res) => { const [status, body] = await EXTRA_OPS["crypto-dex"](req.query); res.status(status).json(body); });
 app.get("/ai/prompt-injection", async (req, res) => { const [status, body] = await EXTRA_OPS["ai-prompt-injection"](req.query); res.status(status).json(body); });
 app.get("/weather", async (req, res) => { const [status, body] = await EXTRA_OPS["weather"](req.query); res.status(status).json(body); });
+app.get("/crypto/brief", async (req, res) => { const e = cryptoBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await cryptoBrief(req.query); res.status(status).json(body); });
+app.get("/stock/brief", async (req, res) => { const e = stockBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await stockBrief(req.query, readNews); res.status(status).json(body); });
 
 
 app.get('/agents.json', async (req, res) => {

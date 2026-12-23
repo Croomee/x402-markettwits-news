@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "MarketTwits News (English) — x402",
-    "version": "1.0.0"
+    "title": "x402 Market & Web Data API (MarketTwits news)",
+    "version": "1.1.0"
   },
   "paths": {
     "/news/latest": {
@@ -1102,135 +1102,6 @@
         }
       }
     },
-    "/product/info": {
-      "get": {
-        "operationId": "getProductInfo",
-        "summary": "Wildberries / Ozon product card: title, price (RUB), rating, reviews, stock",
-        "description": "Live product data for a Wildberries (wildberries.ru, wb.ru) or Ozon (ozon.ru) product URL: title, current price in RUB (original_amount = list price before discount when known), rating, reviews_count and availability. Cached 10 min per product. If the marketplace blocks or fails, returns 502 upstream_unavailable and the payment is NOT settled. Can take up to ~40s when the live page has to be rendered.",
-        "tags": [
-          "product"
-        ],
-        "parameters": [
-          {
-            "name": "url",
-            "required": true,
-            "description": "Product page URL: https://www.wildberries.ru/catalog/<id>/detail.aspx (also wb.ru, *.wildberries.ru) or https://www.ozon.ru/product/<slug>-<id>/ (also *.ozon.ru)",
-            "schema": {
-              "type": "string",
-              "minLength": 10,
-              "maxLength": 2000
-            }
-          }
-        ],
-        "x-payment-info": {
-          "price": {
-            "mode": "fixed",
-            "currency": "USD",
-            "amount": "0.002"
-          },
-          "protocols": [
-            {
-              "x402": {
-                "network": "eip155:8453",
-                "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
-                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-                "amount": "2000"
-              }
-            }
-          ]
-        }
-      }
-    },
-    "/product/compare": {
-      "get": {
-        "operationId": "compareProducts",
-        "summary": "Compare 2-5 Wildberries products: prices, cheapest, price spread, stock",
-        "description": "Fetches 2-5 product URLs (urls=comma-separated, or repeated url=) with the same live chain as /product/info and returns per-item title/price/original_price/in_stock/rating/reviews_count, the cheapest and most expensive item, price_diff (abs RUB and percent of the cheapest), in_stock_count and all_in_stock. Items that fail carry error/detail; returns 502 (payment not settled) only if fewer than 2 items returned a price.",
-        "tags": [
-          "product"
-        ],
-        "parameters": [
-          {
-            "name": "urls",
-            "required": true,
-            "description": "2-5 comma-separated product URLs (Wildberries; Ozon is accepted but currently blocked by its anti-bot). Alternatively repeat url= instead.",
-            "schema": {
-              "type": "string",
-              "minLength": 20,
-              "maxLength": 10000
-            }
-          }
-        ],
-        "x-payment-info": {
-          "price": {
-            "mode": "fixed",
-            "currency": "USD",
-            "amount": "0.003"
-          },
-          "protocols": [
-            {
-              "x402": {
-                "network": "eip155:8453",
-                "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
-                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-                "amount": "3000"
-              }
-            }
-          ]
-        }
-      }
-    },
-    "/product/monitor": {
-      "get": {
-        "operationId": "monitorProductPrice",
-        "summary": "Price-target check for one product: is the current price at or below target_price?",
-        "description": "Fetches one Wildberries/Ozon product (live, as /product/info) and checks it against target_price (RUB). Returns below_target (current <= target and in stock), current_price, diff_abs/diff_percent, in_stock, product and checked_at. Out of stock: 200 with below_target false, current_price null. 502 (payment not settled) if no product data can be fetched.",
-        "tags": [
-          "product"
-        ],
-        "parameters": [
-          {
-            "name": "url",
-            "required": true,
-            "description": "Product page URL: https://www.wildberries.ru/catalog/<id>/detail.aspx (also wb.ru, *.wildberries.ru) or https://www.ozon.ru/product/<slug>-<id>/ (also *.ozon.ru)",
-            "schema": {
-              "type": "string",
-              "minLength": 10,
-              "maxLength": 2000
-            }
-          },
-          {
-            "name": "target_price",
-            "required": true,
-            "description": "Target price in RUB, a positive number (e.g. 1500 or 1499.90)",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9]+([.,][0-9]+)?$"
-            }
-          }
-        ],
-        "x-payment-info": {
-          "price": {
-            "mode": "fixed",
-            "currency": "USD",
-            "amount": "0.0025"
-          },
-          "protocols": [
-            {
-              "x402": {
-                "network": "eip155:8453",
-                "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
-                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-                "amount": "2500"
-              }
-            }
-          ]
-        }
-      }
-    },
     "/product/history": {
       "get": {
         "operationId": "getProductPriceHistory",
@@ -1265,55 +1136,6 @@
                 "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
-              }
-            }
-          ]
-        }
-      }
-    },
-    "/alerts/price": {
-      "get": {
-        "operationId": "checkPriceAlert",
-        "summary": "Price-drop alert: is a Wildberries product at or below your target price?",
-        "description": "Live price of one product (same chain as /product/monitor) vs target_price in RUB: triggered (current <= target and in stock), current_price, diff. Wildberries works; Ozon URLs are accepted but Ozon's anti-bot currently blocks them (502, payment not settled).",
-        "tags": [
-          "alerts"
-        ],
-        "parameters": [
-          {
-            "name": "url",
-            "required": true,
-            "description": "Product page URL: https://www.wildberries.ru/catalog/<id>/detail.aspx (also wb.ru, *.wildberries.ru) or https://www.ozon.ru/product/<slug>-<id>/ (also *.ozon.ru)",
-            "schema": {
-              "type": "string",
-              "minLength": 10,
-              "maxLength": 2000
-            }
-          },
-          {
-            "name": "target_price",
-            "required": true,
-            "description": "Target price in RUB, a positive number (e.g. 1500 or 1499.90)",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9]+([.,][0-9]+)?$"
-            }
-          }
-        ],
-        "x-payment-info": {
-          "price": {
-            "mode": "fixed",
-            "currency": "USD",
-            "amount": "0.0025"
-          },
-          "protocols": [
-            {
-              "x402": {
-                "network": "eip155:8453",
-                "scheme": "exact",
-                "payTo": "0x000000000000000000000000000000000000dEaD",
-                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-                "amount": "2500"
               }
             }
           ]
@@ -2241,6 +2063,89 @@
                 "payTo": "0x000000000000000000000000000000000000dEaD",
                 "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                 "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/brief": {
+      "get": {
+        "operationId": "getCryptoBrief",
+        "summary": "Crypto brief: price, funding, derivatives, whales and sentiment in one call",
+        "description": "One aggregated crypto snapshot for a symbol: spot price and 24h change, perpetual funding rate, derivatives (open interest, long/short ratio, liquidations), top 5 whale trades and market sentiment (Fear & Greed, trending coins). Sub-sources are fetched in parallel; a failed part is null and listed in errors. 200 if at least 2 of 5 parts succeed, otherwise 502 (not charged).",
+        "tags": [
+          "crypto",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Crypto symbol, e.g. BTC, ETH, SOL",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 15
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/stock/brief": {
+      "get": {
+        "operationId": "getStockBrief",
+        "summary": "Stock brief: quote, latest SEC filings and recent MarketTwits news in one call",
+        "description": "One aggregated stock snapshot for a ticker: live quote (price, change, day range, 52-week range), the 5 latest SEC EDGAR filings with links, and up to 5 recent MarketTwits news items mentioning the ticker or company. Quote and filings are fetched in parallel; a failed part is null and listed in errors. 200 if the quote or the SEC filings succeed, otherwise 502 (not charged).",
+        "tags": [
+          "stocks",
+          "sec",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Stock ticker, e.g. AAPL, TSLA, BRK-B",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 15
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x000000000000000000000000000000000000dEaD",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
               }
             }
           ]
