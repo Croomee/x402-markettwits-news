@@ -99,21 +99,21 @@ test("/macro/brief and /mcp over HTTP (paid mode, mock facilitator)", async (t) 
   assert.equal((await fetch(base + "/macro/brief?hours=soon", { headers: { "payment-signature": "e30=" } })).status, 400);
   const spec = await (await fetch(base + "/openapi.json")).json();
   const paid = Object.values(spec.paths).filter((v) => v.get?.["x-payment-info"]).length;
-  assert.equal(paid, 45);
+  assert.equal(paid, 47);
   assert.equal(spec.paths["/macro/brief"].get["x-payment-info"].price.amount, "0.008");
   const agents = await (await fetch(base + "/agents.json")).json();
-  assert.equal(agents.paid_endpoints, 45);
+  assert.equal(agents.paid_endpoints, 47);
   assert.ok(agents.endpoints.some((e) => e.path === "/macro/brief"));
   assert.ok(agents.mcp.remote_url.endsWith("/mcp"));
   assert.ok((await (await fetch(base + "/llms.txt")).text()).includes("/macro/brief"));
   const idx = await (await fetch(base + "/")).json();
-  assert.equal(idx.paid_endpoints, 45);
+  assert.equal(idx.paid_endpoints, 47);
   assert.ok(idx.prices.some((e) => e.path === "/macro/brief" && e.price_usd === "0.008"));
   assert.ok(idx.links.mcp.remote_url.endsWith("/mcp"));
 
   // GET /mcp discovery card
   const card = await (await fetch(base + "/mcp")).json();
-  assert.equal(card.tools, 45);
+  assert.equal(card.tools, 47);
   assert.ok(card.endpoint.endsWith("/mcp"));
   assert.equal(card.transport, "streamable-http");
 
@@ -137,7 +137,7 @@ test("/macro/brief and /mcp over HTTP (paid mode, mock facilitator)", async (t) 
   r = await rpc(base, { jsonrpc: "2.0", id: 4, method: "tools/list" });
   j = await r.json();
   const tools = j.result.tools;
-  assert.equal(tools.length, 45);
+  assert.equal(tools.length, 47);
   assert.ok(tools.some((x) => x.name === "get_macro_brief"));
   const cb = tools.find((x) => x.name === "get_crypto_brief");
   assert.equal(cb.inputSchema.type, "object");

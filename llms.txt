@@ -1,6 +1,6 @@
 # x402 Market & Web Data API (MarketTwits news)
 
-Pay-per-call API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock and macro briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news translated to English, AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, Moscow Exchange quotes, Rosstat fuel prices) and public Telegram channels.
+Pay-per-call API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news translated to English, AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, Moscow Exchange quotes, Rosstat fuel prices) and public Telegram channels.
 
 Base URL: https://x402-markettwits-news.onrender.com
 Payment: USDC on Base (eip155:8453) via x402
@@ -25,6 +25,8 @@ Remote MCP (Streamable HTTP, JSON-RPC 2.0): https://x402-markettwits-news.onrend
 - GET /sec/filings?ticker=AAPL&form=8-K — latest SEC EDGAR filings with document links (form e.g. 8-K, 10-K, 10-Q, 13F; $0.005)
 - GET /stock/brief?symbol=AAPL — stock brief: quote, 5 latest SEC EDGAR filings and up to 5 recent MarketTwits news items for a ticker in one call ($0.008)
 - GET /macro/brief?hours=24 — macro brief: MarketTwits macro digest (central banks, macro, energy, geopolitics), top Fed/rates and recession prediction markets, CBR FX rates USD/EUR/CNY and crypto Fear & Greed + trending coins in one call (hours 1-168; $0.008)
+- GET /polymarket/brief?query=fed&limit=5 — prediction-market brief: Polymarket events with outcome prices, volume and liquidity (top by 24h volume when query is omitted), matching Kalshi markets and up to 5 related MarketTwits news items in one call (limit 1-10; $0.008)
+- GET /defi/brief?chain=Base&token=ETH — DeFi brief: chain TVL, rank and top protocols, chain DEX volume and stablecoin supply (DeFiLlama), top DEX pairs by liquidity for a token, perpetual funding and crypto sentiment in one call (default chain Base, token ETH; $0.008)
 - GET /ai/summarize?text=...&sentences=3 — fast local extractive summary and keywords, English & Russian ($0.004)
 - GET /ai/prompt-injection?text=... — local rule-based prompt-injection check: safe / suspicious / malicious with matched signals ($0.003)
 - GET /weather?city=Moscow&days=3 — current weather and 1-7 day forecast (Open-Meteo, MET Norway fallback; $0.002)
@@ -41,4 +43,4 @@ Remote MCP (Streamable HTTP, JSON-RPC 2.0): https://x402-markettwits-news.onrend
 - GET /alerts/fx?code=USD&min=75&max=95 — official CBR rate outside a min/max band: triggered, rate, breach ($0.0015)
 - GET /digest/daily — daily Russia market digest: CBR key rate, USD/EUR/CNY, Rosstat fuel prices, top news ($0.005)
 
-45 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.008 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
+47 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.008 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.

@@ -2195,6 +2195,113 @@
           ]
         }
       }
+    },
+    "/polymarket/brief": {
+      "get": {
+        "operationId": "getPolymarketBrief",
+        "summary": "Prediction-market brief: Polymarket markets, Kalshi markets and matching MarketTwits news in one call",
+        "description": "One aggregated prediction-market snapshot: Polymarket events with outcome prices (implied probabilities), volume and liquidity (top events by 24h volume when query is omitted, otherwise events matching query), matching Kalshi markets, and up to 5 recent MarketTwits news items related to the query or top markets. Parts are fetched in parallel; a failed part is null and listed in errors. 200 if Polymarket succeeds or at least 2 of 3 parts succeed, otherwise 502 (not charged).",
+        "tags": [
+          "prediction-markets",
+          "polymarket",
+          "kalshi",
+          "news",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "required": false,
+            "description": "Optional topic, e.g. fed, bitcoin, election. Omit for top markets by 24h volume",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Max events per venue (default 5, 1-10)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 5
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/defi/brief": {
+      "get": {
+        "operationId": "getDefiBrief",
+        "summary": "DeFi brief: chain TVL and top protocols, top DEX pairs, funding and market sentiment in one call",
+        "description": "One aggregated DeFi snapshot for a chain (default Base): DeFiLlama chain TVL with rank, top protocols by TVL, chain DEX volume and stablecoin supply; top DEX pairs by liquidity for a token (default ETH, DexScreener with GeckoTerminal fallback); perpetual funding rate for the token and crypto sentiment (Fear & Greed, trending coins). Parts are fetched in parallel; a failed part is null and listed in errors. 200 if at least 2 of 3 parts succeed, otherwise 502 (not charged).",
+        "tags": [
+          "defi",
+          "crypto",
+          "dex",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "chain",
+            "required": false,
+            "description": "Chain name, e.g. Base, Ethereum, Solana, Arbitrum (default Base)",
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "Base"
+            }
+          },
+          {
+            "name": "token",
+            "required": false,
+            "description": "DEX token symbol/name or token/pair address (default ETH)",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "ETH"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

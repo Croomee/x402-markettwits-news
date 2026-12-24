@@ -30,7 +30,7 @@ async function startServer(env) {
   throw new Error(`server did not start: ${log}`);
 }
 
-test("GET / is free JSON with 45 listed prices from the paid route table; paid routes still 402", async (t) => {
+test("GET / is free JSON with 47 listed prices from the paid route table; paid routes still 402", async (t) => {
   // paid mode against a local stub facilitator that only answers /supported (no verify/settle happens for unpaid requests)
   const fac = http.createServer((req, res) => {
     res.setHeader("content-type", "application/json");
@@ -55,8 +55,8 @@ test("GET / is free JSON with 45 listed prices from the paid route table; paid r
   assert.equal(body.links.x402scan, "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d");
   assert.equal(body.links.mcp.package, "x402-markettwits-mcp");
   assert.equal(body.links.mcp.install, "npx -y x402-markettwits-mcp");
-  assert.equal(body.prices.length, 45);
-  assert.equal(body.paid_endpoints, 45);
+  assert.equal(body.prices.length, 47);
+  assert.equal(body.paid_endpoints, 47);
   const byPath = Object.fromEntries(body.prices.map((p) => [p.path, p]));
   assert.equal(byPath["/ru/fx"].price_usd, "0.001");
   assert.equal(byPath["/news/latest"].price_usd, "0.0015");
@@ -70,7 +70,7 @@ test("GET / is free JSON with 45 listed prices from the paid route table; paid r
   // price list matches the OpenAPI paid operations exactly (single source)
   const spec = await (await fetch(`${base}/openapi.json`)).json();
   const paidOps = Object.entries(spec.paths).filter(([, it]) => it.get?.["x-payment-info"]);
-  assert.equal(paidOps.length, 45);
+  assert.equal(paidOps.length, 47);
   for (const [p, it] of paidOps) assert.equal(byPath[p].price_usd, it.get["x-payment-info"].price.amount, p);
   assert.ok(spec.paths["/"], "free op documented");
   assert.equal(spec.paths["/"].get["x-payment-info"], undefined);

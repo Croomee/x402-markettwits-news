@@ -17,7 +17,7 @@ const NPX = "npx -y x402-markettwits-mcp";
 
 export const MCP_INSTRUCTIONS =
   "Pay-per-call market & web data tools (web search, page text, crypto, prediction markets, US stocks, SEC filings, " +
-  "crypto/stock/macro briefs, MarketTwits news, CBR/MOEX data). Each tools/call is paid per call in USDC on Base via x402: " +
+  "crypto/stock/macro/prediction-market/DeFi briefs, MarketTwits news, CBR/MOEX data). Each tools/call is paid per call in USDC on Base via x402: " +
   "send the signed payment in the PAYMENT-SIGNATURE HTTP header of the POST /mcp request. Without payment the tool result is " +
   "an error (isError: true) containing the x402 paymentRequired challenge with price and payTo. The stdio client " + NPX + " pays automatically.";
 

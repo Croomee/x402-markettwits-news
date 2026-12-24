@@ -1,6 +1,6 @@
 {
   "name": "x402 Market & Web Data API",
-  "description": "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock and macro briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news (English), AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channels. Pay per request in USDC on Base via x402.",
+  "description": "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news (English), AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channels. Pay per request in USDC on Base via x402.",
   "url": "https://x402-markettwits-news.onrender.com",
   "openapi": "https://x402-markettwits-news.onrender.com/openapi.json",
   "mcp": {
@@ -18,7 +18,7 @@
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
     "range_usd": "0.001-0.008"
   },
-  "paid_endpoints": 45,
+  "paid_endpoints": 47,
   "endpoints": [
     {
       "method": "GET",
@@ -289,6 +289,18 @@
       "path": "/macro/brief",
       "price_usd": "0.008",
       "description": "Macro brief: MarketTwits macro digest, Fed/rates and recession prediction markets, CBR FX USD/EUR/CNY and crypto sentiment in one call"
+    },
+    {
+      "method": "GET",
+      "path": "/polymarket/brief",
+      "price_usd": "0.008",
+      "description": "Prediction-market brief: Polymarket markets (top by 24h volume or matching query), Kalshi markets and related MarketTwits news in one call"
+    },
+    {
+      "method": "GET",
+      "path": "/defi/brief",
+      "price_usd": "0.008",
+      "description": "DeFi brief: chain TVL, top protocols, DEX volume and stablecoin supply (DeFiLlama), top DEX pairs, funding and crypto sentiment in one call"
     }
   ],
   "tags": [

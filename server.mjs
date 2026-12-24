@@ -36,7 +36,7 @@ import { createNewsAutoloader } from "./news-autoload.mjs";
 import { predictMarketsInputError, predictMarketsData, stockSymbolInputError, stockQuoteData, stockHistoryInputError, stockHistoryData,
   secFilingsInputError, secFilingsData, cryptoDerivativesInputError, cryptoDerivativesData, cryptoSentimentInputError, cryptoSentimentData,
   cryptoDexInputError, cryptoDexData, promptInjectionInputError, promptInjectionData, weatherInputError, weatherData } from "./market-extra.mjs";
-import { cryptoBriefInputError, stockBriefInputError, cryptoBrief, stockBrief, macroBriefInputError, macroBrief } from "./briefs.mjs";
+import { cryptoBriefInputError, stockBriefInputError, cryptoBrief, stockBrief, macroBriefInputError, macroBrief, polymarketBriefInputError, polymarketBrief, defiBriefInputError, defiBrief } from "./briefs.mjs";
 import { createTtlCache, withResponseCache, CACHE_TTL_MS } from "./cache.mjs";
 import { handleRpc, discoveryCard, specToRemoteTools } from "./remote-mcp.mjs";
 
@@ -1143,6 +1143,48 @@ const PAID_ROUTES = [
       cryptoSentiment: { fear_greed: { value: 42, classification: "Fear" } },
       sources_ok: ["newsDigest", "predictionMarkets", "fx", "cryptoSentiment"], partial: false, errors: {} },
     extraResponses: DATA_502("fewer than 2 macro sources") },
+  { path: "/polymarket/brief", operationId: "getPolymarketBrief", price: "$0.008", tags: ["prediction-markets", "polymarket", "kalshi", "news", "brief"],
+    summary: "Prediction-market brief: Polymarket markets, Kalshi markets and matching MarketTwits news in one call",
+    description: "One aggregated prediction-market snapshot: Polymarket events with outcome prices (implied probabilities), volume and liquidity " +
+      "(top events by 24h volume when query is omitted, otherwise events matching query), matching Kalshi markets, " +
+      "and up to 5 recent MarketTwits news items related to the query or top markets. Parts are fetched in parallel; a failed part is null and listed in errors. " +
+      "200 if Polymarket succeeds or at least 2 of 3 parts succeed, otherwise 502 (not charged).",
+    params: { query: { type: "string", maxLength: 100, description: "Optional topic, e.g. fed, bitcoin, election. Omit for top markets by 24h volume" },
+      limit: { type: "integer", minimum: 1, maximum: 10, default: 5, description: "Max events per venue (default 5, 1-10)" } },
+    required: [], badRequest: true, example: { query: "fed", limit: 5 },
+    badRequestText: "query longer than 100 chars or limit not a number. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "query", "limit", "polymarket", "kalshi", "news", "errors"], properties: {
+      fetchedAt: { type: "string", format: "date-time" }, query: STRN, limit: INT,
+      polymarket: { type: ["object", "null"] }, kalshi: { type: ["object", "null"] }, news: { type: ["object", "null"] },
+      sources: { type: "object" }, source_status: { type: "object" }, sources_ok: { type: "array", items: STR }, degraded: { type: "boolean" }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Combined prediction-market brief (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-24T08:00:00Z", query: "fed", limit: 5,
+      polymarket: { mode: "search", query: "fed", count: 1, events: [{ venue: "polymarket", title: "Fed decision in January?", url: "https://polymarket.com/event/fed-decision-in-january", volume_24h_usd: 1257514.42, markets: [{ question: "No change", outcomes: [{ outcome: "Yes", price: 0.82 }] }] }] },
+      kalshi: { mode: "search", query: "fed", count: 1, events: [{ venue: "kalshi", title: "Fed funds rate after January meeting", markets: [{ question: "Above 3.50%", yes_probability: 0.9 }] }] },
+      news: { mode: "query_all_words", terms: ["fed"], count: 1, items: [{ id: 389820, published_at: "2026-12-22T19:00:00Z", importance: "high", text_en: "Fed officials signal patience on rates" }] },
+      sources_ok: ["polymarket", "kalshi", "news"], degraded: false, partial: false, errors: {} },
+    extraResponses: DATA_502("Polymarket and prediction-market sources") },
+  { path: "/defi/brief", operationId: "getDefiBrief", price: "$0.008", tags: ["defi", "crypto", "dex", "brief"],
+    summary: "DeFi brief: chain TVL and top protocols, top DEX pairs, funding and market sentiment in one call",
+    description: "One aggregated DeFi snapshot for a chain (default Base): DeFiLlama chain TVL with rank, top protocols by TVL, chain DEX volume and stablecoin supply; " +
+      "top DEX pairs by liquidity for a token (default ETH, DexScreener with GeckoTerminal fallback); perpetual funding rate for the token and crypto sentiment " +
+      "(Fear & Greed, trending coins). Parts are fetched in parallel; a failed part is null and listed in errors. " +
+      "200 if at least 2 of 3 parts succeed, otherwise 502 (not charged).",
+    params: { chain: { type: "string", maxLength: 40, default: "Base", description: "Chain name, e.g. Base, Ethereum, Solana, Arbitrum (default Base)" },
+      token: { type: "string", maxLength: 100, default: "ETH", description: "DEX token symbol/name or token/pair address (default ETH)" } },
+    required: [], badRequest: true, example: { chain: "Base", token: "ETH" },
+    badRequestText: "chain with invalid characters or token empty/too long. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "chain", "token", "tvl", "dexPairs", "market", "errors"], properties: {
+      fetchedAt: { type: "string", format: "date-time" }, chain: STR, token: STR,
+      tvl: { type: ["object", "null"] }, dexPairs: { type: ["object", "null"] }, market: { type: ["object", "null"] },
+      sources: { type: "object" }, source_status: { type: "object" }, sources_ok: { type: "array", items: STR }, degraded: { type: "boolean" }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Combined DeFi brief (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-24T08:00:00Z", chain: "Base", token: "ETH",
+      tvl: { chain: "Base", tvl_usd: 4104852298.03, rank_by_tvl: 3, top_protocols: [{ name: "Aave V3", category: "Lending", tvl_usd: 386074002.88 }], dex_volume: { volume_24h_usd: 924727018.17, change_1d_pct: -13.34 }, stablecoin_supply_usd: 5200000000 },
+      dexPairs: { query: "ETH", chain: "base", count: 8, pairs: [{ dex: "aerodrome", pair: "WETH/USDC", price_usd: 3310.2, liquidity_usd: 41200311.5, volume_24h_usd: 88210043.1 }] },
+      market: { funding_symbol: "ETH", funding: { symbol: "ETH", exchange: "OKX", funding_rate_pct: 0.0071 }, sentiment: { fear_greed: { value: 42, classification: "Fear" } } },
+      sources_ok: ["tvl", "dexPairs", "market"], degraded: false, partial: false, errors: {} },
+    extraResponses: DATA_502("fewer than 2 DeFi sources") },
 ];
 const routePrice = (r) => r.price || PRICE;
 // Wildberries routes hidden from discovery/showcase (openapi, GET /, MCP tools) while the WB parser VPS is offline and
@@ -1197,10 +1239,10 @@ app.get("/openapi.json", async (req, res) => {
       title: "x402 Market & Web Data API (MarketTwits news)",
       version: "1.1.0",
       description: "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, " +
-        "derivatives and DEX pairs, crypto, stock and macro briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, " +
+        "derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, " +
         "real-time English translations of MarketTwits market news (macro, central banks, oil/commodities, geopolitics, equities, crypto), AI text tools and weather. " +
         "Bonus specialty: Russian market data (CBR FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channel reading/search.",
-      "x-guidance": `Forty-five paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
+      "x-guidance": `Forty-seven paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
         `${paid ? `, payTo ${PAY_TO}` : ""}). Feed endpoints, ${PRICE} each: ` +
         `Start here: GET /search/web?q=QUERY ($0.005) web search; GET /page/text?url=URL ($0.006) page text extraction; ` +
         `GET /crypto/price ($0.001), /crypto/funding ($0.003), /crypto/whales ($0.005), /crypto/derivatives ($0.004), /crypto/dex ($0.003), /crypto/sentiment ($0.002); ` +
@@ -1208,6 +1250,8 @@ app.get("/openapi.json", async (req, res) => {
         `GET /predict/markets?q=fed+rate ($0.005) - Polymarket/Kalshi; GET /stocks/quote?symbol=AAPL ($0.005), /stocks/history, /sec/filings?ticker=AAPL; ` +
         `GET /stock/brief?symbol=AAPL ($0.008) - quote + latest SEC filings + recent MarketTwits news in one call; ` +
         `GET /macro/brief?hours=24 ($0.008) - MarketTwits macro digest + Fed/rates prediction markets + CBR USD/EUR/CNY + crypto sentiment in one call. ` +
+        `GET /polymarket/brief?query=fed&limit=5 ($0.008) - Polymarket + Kalshi prediction markets + related MarketTwits news in one call; ` +
+        `GET /defi/brief?chain=Base&token=ETH ($0.008) - DeFi TVL/top protocols + top DEX pairs + funding and sentiment in one call. ` +
         `MarketTwits news: GET /news/latest?limit=N - full feed (high+medium), use for polling/monitoring all market news. ` +
         `GET /news/important?limit=N - only importance=high, use when you want market-moving headlines only. ` +
         `GET /news/search?q=WORDS&limit=N - case-insensitive keyword search (all words must match; '#oil' and 'oil' both work), ` +
@@ -1313,7 +1357,7 @@ function buildIndex() {
   return {
     service: "x402-markettwits-news",
     description: "Pay-per-call data API for AI agents: web search, page text extraction, crypto prices, funding, whales, derivatives and DEX pairs, " +
-      "crypto, stock and macro briefs (/crypto/brief, /stock/brief, /macro/brief), Polymarket/Kalshi prediction markets, US stock quotes, SEC EDGAR filings, and real-time " +
+      "crypto, stock, macro, prediction-market and DeFi briefs (/crypto/brief, /stock/brief, /macro/brief, /polymarket/brief, /defi/brief), Polymarket/Kalshi prediction markets, US stock quotes, SEC EDGAR filings, and real-time " +
       "MarketTwits market news translated to English. Bonus specialty: Bank of Russia (CBR), Moscow Exchange (MOEX), Rosstat and public Telegram channel data. " +
       "Paid per call via x402 in USDC on Base (eip155:8453).",
     mode: MODE,
@@ -1588,6 +1632,15 @@ app.get("/stock/brief", (req, res, next) => {
 // /macro/brief: invalid hours -> 400 before payment; no params without payment -> 402 (discovery probes).
 app.get("/macro/brief", (req, res, next) => {
   const e = macroBriefInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+// new combo briefs: invalid optional params -> 400 before payment; no params without payment -> 402 (discovery probes).
+app.get("/polymarket/brief", (req, res, next) => {
+  const e = polymarketBriefInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/defi/brief", (req, res, next) => {
+  const e = defiBriefInputError(req.query);
   return e ? res.status(400).json({ error: e }) : next();
 });
 app.get("/crypto/sentiment", (req, res, next) => {
@@ -1934,6 +1987,8 @@ app.get("/weather", cached("/weather", async (req, res) => { const [status, body
 app.get("/crypto/brief", cached("/crypto/brief", async (req, res) => { const e = cryptoBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await cryptoBrief(req.query); res.status(status).json(body); }));
 app.get("/stock/brief", cached("/stock/brief", async (req, res) => { const e = stockBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await stockBrief(req.query, readNews); res.status(status).json(body); }));
 app.get("/macro/brief", cached("/macro/brief", async (req, res) => { const e = macroBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await macroBrief(req.query, readNews); res.status(status).json(body); }));
+app.get("/polymarket/brief", cached("/polymarket/brief", async (req, res) => { const e = polymarketBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await polymarketBrief(req.query, readNews); res.status(status).json(body); }));
+app.get("/defi/brief", cached("/defi/brief", async (req, res) => { const e = defiBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await defiBrief(req.query); res.status(status).json(body); }));
 
 // ---------- remote MCP (Streamable HTTP, JSON-RPC 2.0), free: payment happens on the forwarded paid route ----------
 let openapiCache = { at: 0, spec: null };

@@ -37,7 +37,7 @@ export function cacheKey(pathname, query = {}) {
 export const CACHE_TTL_MS = {
   "/crypto/price": 15_000, "/crypto/funding": 15_000, "/crypto/derivatives": 15_000, "/crypto/dex": 15_000,
   "/crypto/brief": 15_000, "/stocks/quote": 15_000,
-  "/crypto/whales": 30_000, "/crypto/sentiment": 30_000, "/predict/markets": 30_000, "/stock/brief": 30_000, "/macro/brief": 30_000,
+  "/crypto/whales": 30_000, "/crypto/sentiment": 30_000, "/predict/markets": 30_000, "/stock/brief": 30_000, "/macro/brief": 30_000, "/polymarket/brief": 30_000, "/defi/brief": 30_000,
   "/sec/filings": 60_000, "/weather": 60_000,
 };
 

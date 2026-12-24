@@ -168,3 +168,203 @@ export async function macroBrief(q, readNews = () => [], fns = {}) {
   if (ok.length < 2) return [502, { error: "upstream_unavailable", detail: "fewer than 2 macro sources answered", ...body }];
   return [200, body];
 }
+
+
+// ---------- GET /polymarket/brief?query=&limit= ($0.008) ----------
+import { fetchText, mapPolymarketEvent, mapKalshiEvent, cryptoDexData, cryptoDexInputError } from "./market-extra.mjs";
+import { parseTerms, matchesTerms } from "./news-logic.mjs";
+
+export const BRIEF_LIMIT = { def: 5, min: 1, max: 10 };
+/** Optional ?limit= : undefined/"" -> default 5, clamped to 1..10; non-numeric -> null (caller returns 400). */
+const briefLimit = (q) => parseNumParam(q.limit, BRIEF_LIMIT);
+const qstr = (v) => (typeof v === "string" ? v.trim() : "");
+
+export function polymarketBriefInputError(q) {
+  if (q.query !== undefined && (typeof q.query !== "string" || q.query.trim().length > 100)) return "query must be a string of at most 100 characters";
+  if (q.limit !== undefined && q.limit !== "" && (typeof q.limit !== "string" || briefLimit(q) === null)) return "limit must be a number (1-10, default 5)";
+  return null;
+}
+
+const GAMMA = "https://gamma-api.polymarket.com";
+const numOr0 = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+async function getJson(url, timeoutMs = 12000) {
+  const r = await fetchText(url, { timeoutMs });
+  if (!r.ok) throw new Error(new URL(url).hostname + " HTTP " + r.status);
+  try { return JSON.parse(r.text); } catch { throw new Error(new URL(url).hostname + " invalid JSON"); }
+}
+
+/** Polymarket: query -> gamma public-search; no query -> active events ranked by 24h volume. */
+async function polymarketMarkets(query, limit) {
+  let events, mode;
+  if (query) {
+    const j = await getJson(GAMMA + "/public-search?q=" + encodeURIComponent(query) + "&limit_per_type=" + Math.max(limit, 10) + "&events_status=active");
+    events = j.events || [];
+    mode = "search";
+  } else {
+    const j = await getJson(GAMMA + "/events?active=true&closed=false&order=volume24hr&ascending=false&limit=" + Math.max(limit * 2, 10));
+    events = Array.isArray(j) ? j : j.events || [];
+    mode = "top_24h_volume";
+  }
+  const mapped = events.filter((e) => !e.closed).map(mapPolymarketEvent).filter((e) => e.markets.length);
+  if (!query) mapped.sort((a, b) => numOr0(b.volume_24h_usd) - numOr0(a.volume_24h_usd));
+  const out = mapped.slice(0, limit);
+  return { mode, query: query || null, count: out.length, events: out, source: "Polymarket gamma-api (gamma-api.polymarket.com)" };
+}
+
+// Kalshi open events (no text query): one page of open events, ranked locally by traded volume. Cached 5 min.
+let KALSHI_TOP = { at: 0, events: null };
+async function kalshiTopEvents() {
+  if (KALSHI_TOP.events && Date.now() - KALSHI_TOP.at < 5 * 60_000) return KALSHI_TOP.events;
+  const j = await getJson("https://api.elections.kalshi.com/trade-api/v2/events?status=open&with_nested_markets=true&limit=200", 15000);
+  const events = (j.events || []).filter((e) => (e.markets || []).length);
+  if (events.length) KALSHI_TOP = { at: Date.now(), events };
+  return events;
+}
+
+/** Kalshi: query -> existing /predict/markets Kalshi matching; no query -> top open events by volume. */
+async function kalshiMarkets(query, limit, predict) {
+  if (query) {
+    const r = await predict({ q: query, venue: "kalshi", limit: String(Math.min(limit, 25)) });
+    const events = (r.events || []).filter((e) => e.venue === "kalshi").slice(0, limit);
+    return { mode: "search", query, count: events.length, events, source: "Kalshi trade API (api.elections.kalshi.com/trade-api/v2)" };
+  }
+  const events = (await kalshiTopEvents()).map(mapKalshiEvent).sort((a, b) => numOr0(b.volume) - numOr0(a.volume)).slice(0, limit);
+  return { mode: "top_volume", query: null, count: events.length, events, source: "Kalshi trade API (api.elections.kalshi.com/trade-api/v2/events)" };
+}
+
+const NEWS_STOP = new Set(["will", "the", "a", "an", "of", "in", "on", "to", "be", "by", "for", "and", "or", "is", "at", "who", "what", "which", "vs", "2025", "2026", "2027"]);
+const pickNews = (it) => ({ id: it.id, published_at: it.published_at, importance: it.importance, source_url: it.source_url, text_en: it.text_en });
+
+/** MarketTwits items matching all query words (fallback: any word, then any word from the top market titles). Never throws. */
+export function newsForPrediction(items, query, titles = [], limit = 5) {
+  const list = Array.isArray(items) ? items : [];
+  const words = (s) => parseTerms(s).filter((w) => w.length >= 3 && !NEWS_STOP.has(w));
+  let terms = query ? words(query) : [];
+  let mode = query ? "query_all_words" : "top_market_titles";
+  if (!terms.length) { terms = [...new Set(titles.flatMap(words))].slice(0, 12); mode = "top_market_titles"; }
+  let hits = terms.length ? list.filter((it) => matchesTerms(String(it.text_en || ""), terms)) : [];
+  if (!hits.length && terms.length > 1) {
+    hits = list.filter((it) => { const t = String(it.text_en || "").toLowerCase(); return terms.some((w) => t.includes(w)); });
+    mode += "_any_word";
+  }
+  const out = hits.slice(0, limit).map(pickNews);
+  return { mode, terms, count: out.length, items: out };
+}
+
+const statusOf = (names, ok, errors) => Object.fromEntries(names.map((n) => [n, ok.includes(n) ? "ok" : "error"]));
+
+const defaultPoly = { polymarket: polymarketMarkets, kalshi: kalshiMarkets, predict: predictMarketsData };
+
+/**
+ * -> [status, body]. Parts: polymarket, kalshi, news. 200 if Polymarket succeeds or at least 2 of 3 parts succeed; else 502.
+ */
+export async function polymarketBrief(q, readNews = () => [], fns = {}) {
+  const f = { ...defaultPoly, ...fns };
+  const query = qstr(q.query);
+  const limit = briefLimit(q) ?? BRIEF_LIMIT.def;
+  const { values, errors, ok } = await settleAll({
+    polymarket: () => f.polymarket(query, limit),
+    kalshi: () => f.kalshi(query, limit, f.predict),
+  });
+  let news = null;
+  try {
+    const titles = [...(values.polymarket?.events || []), ...(values.kalshi?.events || [])].slice(0, 6).map((e) => e.title || "");
+    news = newsForPrediction(readNews() || [], query, titles, 5);
+    ok.push("news");
+  } catch (e) { errors.news = errText(e); }
+  const names = ["polymarket", "kalshi", "news"];
+  const okOrdered = names.filter((n) => ok.includes(n));
+  const body = { fetchedAt: new Date().toISOString(), query: query || null, limit,
+    polymarket: values.polymarket, kalshi: values.kalshi, news,
+    sources: { polymarket: values.polymarket?.source || null, kalshi: values.kalshi?.source || null, news: "MarketTwits feed (local store)" },
+    source_status: statusOf(names, okOrdered, errors), sources_ok: okOrdered, degraded: okOrdered.length < 3, partial: okOrdered.length < 3, errors };
+  if (!okOrdered.includes("polymarket") && okOrdered.length < 2) {
+    return [502, { error: "upstream_unavailable", detail: "Polymarket failed and fewer than 2 of 3 sources answered", ...body }];
+  }
+  return [200, body];
+}
+
+// ---------- GET /defi/brief?chain=&token= ($0.008) ----------
+const CHAIN_ALIASES = { base: "Base", eth: "Ethereum", ethereum: "Ethereum", mainnet: "Ethereum", sol: "Solana", solana: "Solana",
+  arb: "Arbitrum", arbitrum: "Arbitrum", op: "OP Mainnet", optimism: "OP Mainnet", bsc: "BSC", bnb: "BSC", polygon: "Polygon", matic: "Polygon",
+  avax: "Avalanche", avalanche: "Avalanche" };
+const LLAMA_TO_DEX_CHAIN = { Base: "base", Ethereum: "ethereum", Solana: "solana", Arbitrum: "arbitrum", "OP Mainnet": "optimism", BSC: "bsc",
+  Polygon: "polygon", Avalanche: "avalanche" };
+export const normalizeChain = (s) => { const k = qstr(s).toLowerCase(); return CHAIN_ALIASES[k] || qstr(s); };
+const dexChainId = (chain) => LLAMA_TO_DEX_CHAIN[chain] || chain.toLowerCase().replace(/\s+/g, "-");
+
+export function defiBriefInputError(q) {
+  if (q.chain !== undefined && (typeof q.chain !== "string" || !/^[A-Za-z0-9 .\-]{0,40}$/.test(q.chain.trim()))) return "chain must be a chain name like Base, Ethereum or Solana";
+  if (q.token !== undefined && (typeof q.token !== "string" || q.token.trim().length > 100 || cryptoDexInputError({ q: q.token.trim() || "x" }))) return "token must be a DEX token symbol/name or token/pair address (1-100 characters)";
+  return null;
+}
+
+let LLAMA_PROTOCOLS = { at: 0, list: null };
+async function llamaProtocols() {
+  if (LLAMA_PROTOCOLS.list && Date.now() - LLAMA_PROTOCOLS.at < 10 * 60_000) return LLAMA_PROTOCOLS.list;
+  const list = await getJson("https://api.llama.fi/protocols", 20000);
+  if (Array.isArray(list) && list.length) LLAMA_PROTOCOLS = { at: Date.now(), list };
+  return list;
+}
+const r2 = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(Number(v).toFixed(2)));
+
+/** DeFiLlama: chain TVL (+ rank, 1d/7d change), top protocols by chain TVL, chain DEX volume 24h, stablecoin supply. */
+async function defiTvl(chain, top = 8) {
+  const errors = [];
+  const [chains, protos, dexVol, stables] = await Promise.allSettled([
+    getJson("https://api.llama.fi/v2/chains"),
+    llamaProtocols(),
+    getJson("https://api.llama.fi/overview/dexs/" + encodeURIComponent(chain.toLowerCase()) + "?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true"),
+    getJson("https://stablecoins.llama.fi/stablecoinchains"),
+  ]);
+  const val = (r, name) => { if (r.status === "fulfilled") return r.value; errors.push(name + ": " + errText(r.reason)); return null; };
+  const ch = val(chains, "chains"), pr = val(protos, "protocols"), dv = val(dexVol, "dex volume"), st = val(stables, "stablecoins");
+  if (!ch && !pr) throw new Error("DeFiLlama unavailable: " + errors.join("; "));
+  const sorted = Array.isArray(ch) ? [...ch].sort((a, b) => numOr0(b.tvl) - numOr0(a.tvl)) : [];
+  const idx = sorted.findIndex((c) => String(c.name).toLowerCase() === chain.toLowerCase());
+  const me = idx >= 0 ? sorted[idx] : null;
+  const chainName = me?.name || chain;
+  const topProtocols = Array.isArray(pr) ? pr.filter((p) => p.chainTvls && Number.isFinite(Number(p.chainTvls[chainName])))
+    .map((p) => ({ name: p.name, slug: p.slug || null, category: p.category || null, tvl_usd: r2(p.chainTvls[chainName]), change_1d_pct: r2(p.change_1d), change_7d_pct: r2(p.change_7d) }))
+    .sort((a, b) => numOr0(b.tvl_usd) - numOr0(a.tvl_usd)).slice(0, top) : null;
+  const stable = Array.isArray(st) ? st.find((c) => String(c.name).toLowerCase() === chainName.toLowerCase()) : null;
+  if (!me && !(topProtocols && topProtocols.length)) throw new Error("unknown chain '" + chain + "' on DeFiLlama" + (errors.length ? "; " + errors.join("; ") : ""));
+  return { chain: chainName, tvl_usd: r2(me?.tvl), rank_by_tvl: idx >= 0 ? idx + 1 : null,
+    top_protocols: topProtocols, protocol_count_on_chain: Array.isArray(pr) ? pr.filter((p) => p.chainTvls && p.chainTvls[chainName] !== undefined).length : null,
+    dex_volume: dv ? { volume_24h_usd: r2(dv.total24h), change_1d_pct: r2(dv.change_1d), volume_7d_usd: r2(dv.total7d),
+      top_dexes: (dv.protocols || []).slice().sort((a, b) => numOr0(b.total24h) - numOr0(a.total24h)).slice(0, 5)
+        .map((p) => ({ name: p.displayName || p.name, volume_24h_usd: r2(p.total24h), change_1d_pct: r2(p.change_1d) })) } : null,
+    stablecoin_supply_usd: stable ? r2(Object.values(stable.totalCirculatingUSD || {}).reduce((s, v) => s + numOr0(v), 0)) : null,
+    ...(errors.length ? { partial: true, notes: errors } : {}),
+    source: "DeFiLlama (api.llama.fi/v2/chains, api.llama.fi/protocols, api.llama.fi/overview/dexs, stablecoins.llama.fi)" };
+}
+
+const defaultDefi = { tvl: defiTvl, dex: cryptoDexData, funding: cryptoFundingData, sentiment: cryptoSentimentData };
+
+/**
+ * -> [status, body]. Parts: tvl (DeFiLlama), dexPairs (/crypto/dex helper), market (funding of the token + Fear & Greed/trending;
+ * ok if funding or sentiment succeeds). 200 if at least 2 of 3 parts succeed; else 502.
+ */
+export async function defiBrief(q, fns = {}) {
+  const f = { ...defaultDefi, ...fns };
+  const chain = normalizeChain(q.chain) || "Base";
+  const token = qstr(q.token) || "ETH";
+  const fundingSymbol = /^[A-Za-z0-9]{1,15}$/.test(token) ? token.toUpperCase() : null;
+  const { values, errors } = await settleAll({
+    tvl: () => f.tvl(chain),
+    dexPairs: () => f.dex({ q: token, chain: dexChainId(chain), limit: "8" }),
+    funding: () => { if (!fundingSymbol) throw new Error("token is an address; funding needs a symbol"); return f.funding({ symbol: fundingSymbol }); },
+    sentiment: () => f.sentiment({ limit: "10" }),
+  });
+  const marketOk = values.funding !== null || values.sentiment !== null;
+  const market = marketOk ? { funding_symbol: fundingSymbol, funding: values.funding, sentiment: values.sentiment } : null;
+  const ok = [values.tvl !== null ? "tvl" : null, values.dexPairs !== null ? "dexPairs" : null, marketOk ? "market" : null].filter(Boolean);
+  const names = ["tvl", "dexPairs", "market"];
+  if (!marketOk) errors.market = [errors.funding, errors.sentiment].filter(Boolean).join("; ");
+  const body = { fetchedAt: new Date().toISOString(), chain, token,
+    tvl: values.tvl, dexPairs: values.dexPairs, market,
+    sources: { tvl: "DeFiLlama", dexPairs: "DexScreener / GeckoTerminal fallback (/crypto/dex)", market: "OKX perpetual funding (/crypto/funding) + alternative.me Fear & Greed + CoinGecko trending (/crypto/sentiment)" },
+    source_status: statusOf(names, ok, errors), sources_ok: ok, degraded: ok.length < 3, partial: ok.length < 3, errors };
+  if (ok.length < 2) return [502, { error: "upstream_unavailable", detail: "fewer than 2 DeFi sources answered", ...body }];
+  return [200, body];
+}
