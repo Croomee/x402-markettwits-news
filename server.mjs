@@ -1128,10 +1128,7 @@ const PAID_ROUTES = [
     extraResponses: DATA_502("stock quote and SEC filings") },
   { path: "/macro/brief", operationId: "getMacroBrief", price: "$0.008", tags: ["macro", "news", "prediction-markets", "brief"],
     summary: "Macro brief: MarketTwits macro digest, Fed/rates prediction markets, CBR FX and crypto sentiment in one call",
-    description: "One aggregated macro snapshot: a sectioned MarketTwits digest of the last N hours (central banks, macro data, energy, geopolitics), " +
-      "top Fed/rates and recession prediction markets from Polymarket/Kalshi with implied probabilities, official Bank of Russia FX rates for USD/EUR/CNY, " +
-      "and crypto Fear & Greed plus trending coins. Parts are fetched in parallel; a failed part is null and listed in errors. " +
-      "200 if at least 2 of 4 parts succeed, otherwise 502 (not charged).",
+    description: "Use this when you need a macro snapshot: MarketTwits digest of the last N hours (central banks, macro data, energy, geopolitics), top Fed/rates and recession prediction markets from Polymarket/Kalshi, official Bank of Russia USD/EUR/CNY rates, and crypto Fear & Greed plus trending coins. Failed parts are null and listed in errors; 200 if at least 2 of 4 parts succeed, otherwise 502 (not charged).",
     params: { hours: { type: "integer", minimum: 1, maximum: 168, default: 24, description: "News digest window in hours (default 24, 1-168)" } },
     required: [], badRequest: true, example: { hours: 24 },
     badRequestText: "hours is not a number. Returned before payment.",
@@ -1149,10 +1146,7 @@ const PAID_ROUTES = [
     extraResponses: DATA_502("fewer than 2 macro sources") },
   { path: "/polymarket/brief", operationId: "getPolymarketBrief", price: "$0.008", tags: ["prediction-markets", "polymarket", "kalshi", "news", "brief"],
     summary: "Prediction-market brief: Polymarket markets, Kalshi markets and matching MarketTwits news in one call",
-    description: "One aggregated prediction-market snapshot: Polymarket events with outcome prices (implied probabilities), volume and liquidity " +
-      "(top events by 24h volume when query is omitted, otherwise events matching query), matching Kalshi markets, " +
-      "and up to 5 recent MarketTwits news items related to the query or top markets. Parts are fetched in parallel; a failed part is null and listed in errors. " +
-      "200 if Polymarket succeeds or at least 2 of 3 parts succeed, otherwise 502 (not charged).",
+    description: "Use this when you need prediction-market odds in one call: Polymarket events with implied probabilities, volume and liquidity (top by 24h volume, or matching query), matching Kalshi markets and up to 5 related MarketTwits news items. Failed parts are null and listed in errors; 200 if Polymarket or at least 2 of 3 parts succeed, otherwise 502 (not charged).",
     params: { query: { type: "string", maxLength: 100, description: "Optional topic, e.g. fed, bitcoin, election. Omit for top markets by 24h volume" },
       limit: { type: "integer", minimum: 1, maximum: 10, default: 5, description: "Max events per venue (default 5, 1-10)" } },
     required: [], badRequest: true, example: { query: "fed", limit: 5 },
@@ -1170,10 +1164,7 @@ const PAID_ROUTES = [
     extraResponses: DATA_502("Polymarket and prediction-market sources") },
   { path: "/defi/brief", operationId: "getDefiBrief", price: "$0.008", tags: ["defi", "crypto", "dex", "brief"],
     summary: "DeFi brief: chain TVL and top protocols, top DEX pairs, funding and market sentiment in one call",
-    description: "One aggregated DeFi snapshot for a chain (default Base): DeFiLlama chain TVL with rank, top protocols by TVL, chain DEX volume and stablecoin supply; " +
-      "top DEX pairs by liquidity for a token (default ETH, DexScreener with GeckoTerminal fallback); perpetual funding rate for the token and crypto sentiment " +
-      "(Fear & Greed, trending coins). Parts are fetched in parallel; a failed part is null and listed in errors. " +
-      "200 if at least 2 of 3 parts succeed, otherwise 502 (not charged).",
+    description: "Use this when you need a DeFi snapshot for a chain (default Base): DeFiLlama TVL with rank, top protocols, DEX volume and stablecoin supply; top DEX pairs by liquidity for a token (default ETH); the token's perpetual funding rate; and crypto sentiment (Fear & Greed, trending coins). Failed parts are null and listed in errors; 200 if at least 2 of 3 parts succeed, otherwise 502 (not charged).",
     params: { chain: { type: "string", maxLength: 40, default: "Base", description: "Chain name, e.g. Base, Ethereum, Solana, Arbitrum (default Base)" },
       token: { type: "string", maxLength: 100, default: "ETH", description: "DEX token symbol/name or token/pair address (default ETH)" } },
     required: [], badRequest: true, example: { chain: "Base", token: "ETH" },
@@ -1226,9 +1217,7 @@ const PAID_ROUTES = [
     extraResponses: { 502: { description: "No ticker returned data. The x402 payment is not settled." } } },
   { path: "/market/brief", operationId: "getMarketBrief", price: "$0.015", tags: ["brief", "crypto", "stocks", "macro", "prediction-markets", "news"],
     summary: "Whole-market brief: crypto, US stocks/indices, macro, prediction markets and top news in one call",
-    description: "One cross-asset snapshot: crypto brief for BTC (price, funding, derivatives, whales, sentiment), quotes for US indices and megacaps (^GSPC, ^IXIC, AAPL, NVDA, MSFT by default), " +
-      "macro brief (MarketTwits macro digest, Fed/rates prediction markets, CBR USD/EUR/CNY, crypto sentiment), top Polymarket/Kalshi markets, and the 10 latest high-importance MarketTwits headlines. " +
-      "Parts load in parallel; failed parts are null and listed in errors. 200 if at least 3 of 5 parts succeed, otherwise 502 (not charged). Cached 30 s.",
+    description: "Use this when you need the whole market in one call: crypto brief (default BTC), US indices and megacap quotes, macro brief (news, Fed/rates odds, CBR FX, sentiment), top Polymarket/Kalshi markets and 10 high-importance MarketTwits headlines. Failed parts are null and listed in errors; 200 if at least 3 of 5 parts succeed, otherwise 502 (not charged). Cached 30 s.",
     params: { crypto: { type: "string", default: "BTC", description: "Crypto symbol for the crypto section (default BTC)" },
       stocks: { type: "string", description: "1-10 comma-separated tickers for the stocks section (default ^GSPC,^IXIC,AAPL,NVDA,MSFT)" },
       hours: { type: "integer", minimum: 1, maximum: 168, default: 24, description: "Macro news window in hours" } },
@@ -1248,9 +1237,7 @@ const PAID_ROUTES = [
     extraResponses: { 502: { description: "Fewer than 3 market sources answered. The x402 payment is not settled." } } },
   { path: "/token/due-diligence", operationId: "getTokenDueDiligence", price: "$0.015", tags: ["crypto", "dex", "brief"],
     summary: "Token due diligence: price, DEX liquidity, whales/holders, funding, derivatives, sentiment and news",
-    description: "One call to screen a crypto token: spot price and 24h change, DEX pairs with liquidity and volume (DexScreener, GeckoTerminal fallback) plus summed liquidity of the top pairs, " +
-      "whale trades / holder stats, perpetual funding, derivatives (open interest, long/short ratio, liquidations), market sentiment, related MarketTwits news and simple risk_flags. " +
-      "token is a symbol (BTC, PEPE) or ERC-20 address; optional chain filters DEX pairs. Failed parts are null and listed in errors; 200 if at least 3 of 6 upstream parts succeed, otherwise 502 (not charged). Cached 30 s.",
+    description: "Use this when screening a token (symbol or ERC-20 address) before trading: price, 24h change, DEX liquidity and volume (optional chain filter), whales/holders, funding, derivatives (open interest, long/short ratio, liquidations), sentiment, MarketTwits news and risk_flags. Failed parts are null and listed in errors; 200 if at least 3 of 6 upstream parts succeed, otherwise 502 (not charged). Cached 30 s.",
     params: { token: { type: "string", description: "Token symbol (BTC, ETH, SOL, PEPE) or ERC-20 contract address 0x..." },
       chain: { type: "string", description: "Optional DexScreener chain id for DEX pairs, e.g. ethereum, solana, base" } },
     required: ["token"], badRequest: true, example: { token: "ETH" },
