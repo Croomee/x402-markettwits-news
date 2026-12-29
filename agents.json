@@ -1,6 +1,6 @@
 {
   "name": "x402 Market & Web Data API",
-  "description": "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news (English), AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channels. Pay per request in USDC on Base via x402.",
+  "description": "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news (English), AI text tools and weather. Specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channels. Pay per request in USDC on Base via x402.",
   "url": "https://x402-markettwits-news.onrender.com",
   "openapi": "https://x402-markettwits-news.onrender.com/openapi.json",
   "mcp": {
@@ -16,9 +16,9 @@
     "network": "eip155:8453",
     "protocol": "x402",
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
-    "range_usd": "0.001-0.008"
+    "range_usd": "0.001-0.015"
   },
-  "paid_endpoints": 47,
+  "paid_endpoints": 52,
   "endpoints": [
     {
       "method": "GET",
@@ -301,6 +301,36 @@
       "path": "/defi/brief",
       "price_usd": "0.008",
       "description": "DeFi brief: chain TVL, top protocols, DEX volume and stablecoin supply (DeFiLlama), top DEX pairs, funding and crypto sentiment in one call"
+    },
+    {
+      "method": "GET",
+      "path": "/crypto/prices",
+      "price_usd": "0.004",
+      "description": "Batch crypto prices for up to 10 symbols (BTC,ETH,SOL)"
+    },
+    {
+      "method": "GET",
+      "path": "/stocks/quotes",
+      "price_usd": "0.01",
+      "description": "Batch stock quotes for up to 10 tickers (AAPL,MSFT,NVDA)"
+    },
+    {
+      "method": "GET",
+      "path": "/market/brief",
+      "price_usd": "0.015",
+      "description": "Whole-market brief: crypto, US stocks/indices, macro, prediction markets and top MarketTwits news"
+    },
+    {
+      "method": "GET",
+      "path": "/token/due-diligence",
+      "price_usd": "0.015",
+      "description": "Token due diligence: price, DEX liquidity, whales/holders, funding, derivatives, sentiment and news"
+    },
+    {
+      "method": "GET",
+      "path": "/ru/brief",
+      "price_usd": "0.008",
+      "description": "Russian market brief: CBR key rate and FX, MOEX indices and movers, Rosstat fuel, translated MarketTwits Russia news"
     }
   ],
   "tags": [
@@ -337,5 +367,34 @@
     "mcp"
   ],
   "x402scan": "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d",
-  "repository": "https://github.com/Croomee/x402-markettwits-news"
+  "repository": "https://github.com/Croomee/x402-markettwits-news",
+  "free_endpoints": [
+    {
+      "method": "GET",
+      "path": "/",
+      "description": "Service index and price list"
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "description": "Service status"
+    },
+    {
+      "method": "GET",
+      "path": "/news/sample",
+      "description": "One truncated news item"
+    },
+    {
+      "method": "GET",
+      "path": "/stats",
+      "description": "Aggregates of settled paid calls (counts, USDC, per route, unique payer count; no payer addresses)"
+    },
+    {
+      "method": "GET",
+      "path": "/preview?path=/crypto/price",
+      "description": "Free sample of a paid route, marked preview:true. Also GET <paid route>?preview=1. Rate-limited; no upstream call."
+    }
+  ],
+  "preview": "Free: GET /preview?path=<paid route> or GET <paid route>?preview=1. Returns {preview:true, sample, price_usd}. Not charged.",
+  "payment_policy": "The x402 payment is verified before the handler and settled only after a successful 2xx response. 400, 404, 502 and timeouts are never charged."
 }

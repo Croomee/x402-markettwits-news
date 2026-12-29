@@ -39,6 +39,10 @@ import { predictMarketsInputError, predictMarketsData, stockSymbolInputError, st
 import { cryptoBriefInputError, stockBriefInputError, cryptoBrief, stockBrief, macroBriefInputError, macroBrief, polymarketBriefInputError, polymarketBrief, defiBriefInputError, defiBrief } from "./briefs.mjs";
 import { createTtlCache, withResponseCache, CACHE_TTL_MS } from "./cache.mjs";
 import { handleRpc, discoveryCard, specToRemoteTools } from "./remote-mcp.mjs";
+import { marketBriefInputError, marketBrief, tokenDueDiligenceInputError, tokenDueDiligence, ruBriefInputError, ruBrief } from "./briefs.mjs";
+import { parseSymbols, cryptoPrices, stockQuotes } from "./batches.mjs";
+import { createPaidAnalytics, settledRecordFrom } from "./paid-analytics.mjs";
+import { createPreviewStore, createRateLimiter, buildPreview, isPreviewRequest } from "./preview.mjs";
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1185,7 +1189,159 @@ const PAID_ROUTES = [
       market: { funding_symbol: "ETH", funding: { symbol: "ETH", exchange: "OKX", funding_rate_pct: 0.0071 }, sentiment: { fear_greed: { value: 42, classification: "Fear" } } },
       sources_ok: ["tvl", "dexPairs", "market"], degraded: false, partial: false, errors: {} },
     extraResponses: DATA_502("fewer than 2 DeFi sources") },
+  { path: "/crypto/prices", operationId: "getCryptoPrices", price: "$0.004", tags: ["crypto", "batch"],
+    summary: "Batch crypto prices: up to 10 symbols in one call",
+    description: "Spot price, 24h change, volume and market cap for 1-10 comma-separated crypto symbols (same data as /crypto/price, CoinGecko with OKX/Kraken fallbacks). " +
+      "Cheaper than paying /crypto/price per coin for 5+ coins. Symbols that fail are listed in failed/errors; 502 (not charged) only if no symbol returned data.",
+    params: { symbols: { type: "string", description: "1-10 comma-separated symbols, e.g. BTC,ETH,SOL" },
+      currency: { type: "string", enum: ["usd", "eur", "rub", "gbp", "btc", "eth"], default: "usd", description: "Quote currency" } },
+    required: ["symbols"], badRequest: true, example: { symbols: "BTC,ETH,SOL", currency: "usd" },
+    badRequestText: "symbols missing (with a payment attached), empty, invalid, or more than 10 symbols; unsupported currency. Returned before payment.",
+    outputSchema: { type: "object", required: ["currency", "requested", "count", "items", "failed", "errors"], properties: {
+      currency: { type: "string" }, requested: { type: "integer" }, count: { type: "integer" },
+      items: { type: "array", items: { type: "object", properties: { requested_symbol: { type: "string" }, ok: { type: "boolean" }, symbol: { type: "string" }, price: { type: "number" }, change_24h_pct: { type: ["number", "null"] } } } },
+      failed: { type: "array", items: { type: "string" } }, errors: { type: "object" }, partial: { type: "boolean" }, fetched_at: { type: "string" } } },
+    ok200: "Prices for the symbols that succeeded",
+    outputExample: { currency: "USD", requested: 3, count: 3, items: [
+      { requested_symbol: "BTC", ok: true, symbol: "BTC", currency: "USD", price: 46368, change_24h_pct: -1.707 },
+      { requested_symbol: "ETH", ok: true, symbol: "ETH", currency: "USD", price: 3310.2, change_24h_pct: -0.82 },
+      { requested_symbol: "SOL", ok: true, symbol: "SOL", currency: "USD", price: 188.4, change_24h_pct: 1.21 }], failed: [], errors: {}, partial: false, fetched_at: "2026-12-20T16:00:00Z" },
+    extraResponses: { 502: { description: "No symbol returned data. The x402 payment is not settled." } } },
+  { path: "/stocks/quotes", operationId: "getStockQuotes", price: "$0.01", tags: ["stocks", "batch"],
+    summary: "Batch stock quotes: up to 10 tickers in one call",
+    description: "Latest quote (price, change, day range, volume, 52-week range) for 1-10 comma-separated tickers: stocks, ETFs, indices (^GSPC) or FX (EURUSD=X). " +
+      "Same data as /stocks/quote, cheaper than paying per ticker for 3+ tickers. Tickers that fail are listed in failed/errors; 502 (not charged) only if none returned data.",
+    params: { symbols: { type: "string", description: "1-10 comma-separated tickers, e.g. AAPL,MSFT,NVDA,^GSPC" } },
+    required: ["symbols"], badRequest: true, example: { symbols: "AAPL,MSFT,NVDA" },
+    badRequestText: "symbols missing (with a payment attached), empty, invalid, or more than 10 tickers. Returned before payment.",
+    outputSchema: { type: "object", required: ["requested", "count", "items", "failed", "errors"], properties: {
+      requested: { type: "integer" }, count: { type: "integer" },
+      items: { type: "array", items: { type: "object", properties: { requested_symbol: { type: "string" }, ok: { type: "boolean" }, symbol: { type: "string" }, price: { type: ["number", "null"] }, change_pct: { type: ["number", "null"] } } } },
+      failed: { type: "array", items: { type: "string" } }, errors: { type: "object" }, partial: { type: "boolean" }, fetched_at: { type: "string" } } },
+    ok200: "Quotes for the tickers that succeeded",
+    outputExample: { requested: 3, count: 3, items: [
+      { requested_symbol: "AAPL", ok: true, symbol: "AAPL", name: "Apple Inc.", currency: "USD", price: 337.76, change_pct: 2.747 },
+      { requested_symbol: "MSFT", ok: true, symbol: "MSFT", name: "Microsoft Corporation", currency: "USD", price: 512.1, change_pct: 0.41 },
+      { requested_symbol: "NVDA", ok: true, symbol: "NVDA", name: "NVIDIA Corporation", currency: "USD", price: 181.3, change_pct: -0.65 }], failed: [], errors: {}, partial: false, fetched_at: "2026-12-20T16:00:00Z" },
+    extraResponses: { 502: { description: "No ticker returned data. The x402 payment is not settled." } } },
+  { path: "/market/brief", operationId: "getMarketBrief", price: "$0.015", tags: ["brief", "crypto", "stocks", "macro", "prediction-markets", "news"],
+    summary: "Whole-market brief: crypto, US stocks/indices, macro, prediction markets and top news in one call",
+    description: "One cross-asset snapshot: crypto brief for BTC (price, funding, derivatives, whales, sentiment), quotes for US indices and megacaps (^GSPC, ^IXIC, AAPL, NVDA, MSFT by default), " +
+      "macro brief (MarketTwits macro digest, Fed/rates prediction markets, CBR USD/EUR/CNY, crypto sentiment), top Polymarket/Kalshi markets, and the 10 latest high-importance MarketTwits headlines. " +
+      "Parts load in parallel; failed parts are null and listed in errors. 200 if at least 3 of 5 parts succeed, otherwise 502 (not charged). Cached 30 s.",
+    params: { crypto: { type: "string", default: "BTC", description: "Crypto symbol for the crypto section (default BTC)" },
+      stocks: { type: "string", description: "1-10 comma-separated tickers for the stocks section (default ^GSPC,^IXIC,AAPL,NVDA,MSFT)" },
+      hours: { type: "integer", minimum: 1, maximum: 168, default: 24, description: "Macro news window in hours" } },
+    required: [], badRequest: true, example: { crypto: "BTC", hours: 24 },
+    badRequestText: "invalid crypto symbol, invalid stocks list, or non-numeric hours. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "crypto", "stocks", "macro", "predictionMarkets", "topNews", "sources_ok", "errors"], properties: {
+      fetchedAt: { type: "string" }, crypto_symbol: { type: "string" }, hours: { type: "integer" },
+      crypto: { type: ["object", "null"] }, stocks: { type: ["object", "null"] }, macro: { type: ["object", "null"] }, predictionMarkets: { type: ["object", "null"] }, topNews: { type: ["object", "null"] },
+      source_status: { type: "object" }, sources_ok: { type: "array", items: { type: "string" } }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Combined market brief (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-24T08:00:00Z", crypto_symbol: "BTC", hours: 24,
+      crypto: { symbol: "BTC", price: { symbol: "BTC", price: 46368, change_24h_pct: -1.707 }, funding: { funding_rate_pct: 0.0062 } },
+      stocks: { count: 2, items: [{ symbol: "^GSPC", price: 6810.2, change_pct: 0.32 }, { symbol: "AAPL", price: 337.76, change_pct: 2.747 }] },
+      macro: { hours: 24, predictionMarkets: { count: 5 } }, predictionMarkets: { count: 5, polymarket: { events: [{ title: "Fed decision in January?" }] } },
+      topNews: { count: 1, items: [{ id: 389638, importance: "high", text_en: "French government bond yields near 24-year high ahead of protests (Reuters)" }] },
+      sources_ok: ["crypto", "stocks", "macro", "predictionMarkets", "topNews"], partial: false, errors: {} },
+    extraResponses: { 502: { description: "Fewer than 3 market sources answered. The x402 payment is not settled." } } },
+  { path: "/token/due-diligence", operationId: "getTokenDueDiligence", price: "$0.015", tags: ["crypto", "dex", "brief"],
+    summary: "Token due diligence: price, DEX liquidity, whales/holders, funding, derivatives, sentiment and news",
+    description: "One call to screen a crypto token: spot price and 24h change, DEX pairs with liquidity and volume (DexScreener, GeckoTerminal fallback) plus summed liquidity of the top pairs, " +
+      "whale trades / holder stats, perpetual funding, derivatives (open interest, long/short ratio, liquidations), market sentiment, related MarketTwits news and simple risk_flags. " +
+      "token is a symbol (BTC, PEPE) or ERC-20 address; optional chain filters DEX pairs. Failed parts are null and listed in errors; 200 if at least 3 of 6 upstream parts succeed, otherwise 502 (not charged). Cached 30 s.",
+    params: { token: { type: "string", description: "Token symbol (BTC, ETH, SOL, PEPE) or ERC-20 contract address 0x..." },
+      chain: { type: "string", description: "Optional DexScreener chain id for DEX pairs, e.g. ethereum, solana, base" } },
+    required: ["token"], badRequest: true, example: { token: "ETH" },
+    badRequestText: "token missing (with a payment attached) or invalid; invalid chain. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "token", "price", "dex", "whales", "funding", "derivatives", "sentiment", "news", "risk_flags", "sources_ok", "errors"], properties: {
+      fetchedAt: { type: "string" }, token: { type: "string" }, symbol: { type: ["string", "null"] }, chain: { type: ["string", "null"] },
+      price: { type: ["object", "null"] }, dex: { type: ["object", "null"] }, dex_liquidity_usd_top_pairs: { type: ["number", "null"] },
+      whales: { type: ["object", "null"] }, funding: { type: ["object", "null"] }, derivatives: { type: ["object", "null"] }, sentiment: { type: ["object", "null"] },
+      news: { type: "object" }, risk_flags: { type: "array", items: { type: "string" } },
+      source_status: { type: "object" }, sources_ok: { type: "array", items: { type: "string" } }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Token due-diligence report (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-24T08:00:00Z", token: "ETH", symbol: "ETH", chain: null,
+      price: { symbol: "ETH", currency: "USD", price: 3310.2, change_24h_pct: -0.82 },
+      dex: { query: "ETH", count: 8, pairs: [{ dex: "aerodrome", pair: "WETH/USDC", price_usd: 3310.2, liquidity_usd: 41200311.5 }] }, dex_liquidity_usd_top_pairs: 41200312,
+      whales: { token: "ETH", trades: [] }, funding: { symbol: "ETH", funding_rate_pct: 0.0071 }, derivatives: { symbol: "ETH" },
+      sentiment: { fear_greed: { value: 42, classification: "Fear" } }, news: { count: 0, items: [] }, risk_flags: [],
+      sources_ok: ["price", "dex", "whales", "funding", "derivatives", "sentiment"], partial: false, errors: {} },
+    extraResponses: { 502: { description: "Fewer than 3 token sources answered. The x402 payment is not settled." } } },
+  { path: "/ru/brief", operationId: "getRuMarketBrief", price: "$0.008", tags: ["ru-data", "moex", "cbr", "brief"],
+    summary: "Russian market brief: CBR key rate and FX, MOEX indices and movers, Rosstat fuel, translated MarketTwits Russia news",
+    description: "Specialty Russian-market snapshot in one call: Bank of Russia key rate with last change, official CBR USD/EUR/CNY rates, MOEX indices IMOEX and RTSI, " +
+      "top MOEX TQBR gainers/losers, Rosstat weekly fuel prices, and Russia-related MarketTwits news translated to English (hours 1-168, default 24). " +
+      "Failed parts are null and listed in errors; 200 if at least 2 upstream parts succeed, otherwise 502 (not charged). Cached 30 s.",
+    params: { hours: { type: "integer", minimum: 1, maximum: 168, default: 24, description: "News window in hours" } },
+    required: [], badRequest: true, example: { hours: 24 },
+    badRequestText: "hours is not a number. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "key_rate", "fx", "moex_index", "moex_movers", "news", "sources_ok", "errors"], properties: {
+      fetchedAt: { type: "string" }, hours: { type: "integer" },
+      key_rate: { type: ["object", "null"] }, fx: { type: ["object", "null"] }, moex_index: { type: ["object", "null"] }, moex_movers: { type: ["object", "null"] },
+      fuel: { type: ["object", "null"] }, news: { type: ["object", "null"] }, sources: { type: "object" },
+      source_status: { type: "object" }, sources_ok: { type: "array", items: { type: "string" } }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Russian market brief (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-24T08:00:00Z", hours: 24,
+      key_rate: { rate: 16, as_of: "2026-12-23", previous_rate: 16.5, unit: "% per annum" },
+      fx: { base: "RUB", rates: [{ code: "USD", rate: 81.97 }, { code: "EUR", rate: 92.1 }, { code: "CNY", rate: 11.3 }] },
+      moex_index: { items: [{ code: "IMOEX", value: 2750.1 }, { code: "RTSI", value: 1110.4 }] },
+      moex_movers: { gainers: [{ ticker: "SBER", pct: 1.8 }], losers: [{ ticker: "GAZP", pct: -1.2 }] },
+      fuel: { unit: "RUB per litre", prices: [{ fuel: "ai92", price: 60.1 }] },
+      news: { hours: 24, count: 3, items: [{ id: 389900, importance: "high", text_en: "Bank of Russia keeps key rate unchanged" }] },
+      sources_ok: ["keyRate", "fx", "moexIndex", "moexMovers", "fuel", "news"], partial: false, errors: {} },
+    extraResponses: { 502: { description: "Fewer than 2 Russian-market sources answered. The x402 payment is not settled." } } },
 ];
+const LIST_OUTPUT_SCHEMA_EARLY = { type: "object", required: ["count", "items"], properties: { count: { type: "integer" }, items: { type: "array", items: NEWS_ITEM_SCHEMA } } };
+for (const r of PAID_ROUTES) {
+  if (["/news/latest", "/news/important", "/news/search"].includes(r.path) && !r.outputSchema) {
+    r.outputSchema = LIST_OUTPUT_SCHEMA_EARLY;
+    r.outputExample = { count: 1, items: [EXAMPLE_ITEM] };
+    r.ok200 = "News items (newest first); empty items array when nothing matches";
+  }
+}
+const ALERT_POLL_SINCE_PARAM = { type: "string", description: "Optional polling cursor: only items newer than this news item id (e.g. the next_since from your previous call) or ISO 8601 time. When given, the hours window is ignored." };
+for (const r of PAID_ROUTES) {
+  if (r.path === "/news/alerts/check" || r.path === "/news/alerts/new") {
+    r.params = { ...r.params, since: ALERT_POLL_SINCE_PARAM };
+    r.description += " Polling: pass since=<next_since from the previous response> (item id or ISO time) to get only items newer than your last poll; the response adds next_since (newest stored item id) to use as the cursor next time.";
+    r.badRequestText = (r.badRequestText || "Missing or invalid q, or non-numeric hours. Returned before payment.") + " since (if given) not an item id or ISO time -> 400.";
+  }
+  if (r.path === "/alerts/news") r.description += " Polling: store next_since and pass it as since on the next poll to receive only newer matches (no duplicates).";
+  if (r.path === "/alerts/fx") r.description += " Polling: the CBR publishes one official rate per day, so polling more often than a few times per day adds no new data; compare date with your previous call.";
+}
+const USE_WHEN = {
+  "/news/latest": "Use this when you need the full translated MarketTwits feed (global macro, commodities, geopolitics, crypto, Russian market).",
+  "/news/important": "Use this when you only want market-moving headlines.",
+  "/news/search": "Use this when you need news about a specific topic, ticker, company or country.",
+  "/ru/fx": "Use this when you need official Bank of Russia RUB exchange rates (unique Russian-market data).",
+  "/ru/key-rate": "Use this when you need the Bank of Russia key rate and its change history.",
+  "/moex/quote": "Use this when you need a Moscow Exchange stock quote.",
+  "/moex/index": "Use this when you need the IMOEX / RTS index level.",
+  "/moex/movers": "Use this when you need top MOEX gainers and losers.",
+  "/ru/fuel": "Use this when you need Russian retail fuel prices from Rosstat.",
+  "/digest/daily": "Use this when you need a daily Russian-market digest.",
+  "/ru/brief": "Use this when you need the Russian market (CBR, MOEX, Rosstat, translated MarketTwits) in one call.",
+  "/crypto/prices": "Use this when you need several crypto prices in one call instead of paying per coin.",
+  "/stocks/quotes": "Use this when you need several stock quotes in one call.",
+  "/market/brief": "Use this when you need one cross-asset snapshot of the whole market.",
+  "/token/due-diligence": "Use this when screening a token before trading or listing it.",
+  "/alerts/news": "Use this when running a keyword alert loop with a cursor.",
+  "/news/since": "Use this when polling incrementally without duplicates.",
+};
+for (const r of PAID_ROUTES) {
+  const hint = USE_WHEN[r.path] || ("Use this when you need: " + r.summary.charAt(0).toLowerCase() + r.summary.slice(1) + ".");
+  if (!/Use this when/i.test(r.description)) {
+    const base = r.description.replace(/\s*$/, "") + (/[.!?]$/.test(r.description.trim()) ? " " : ". ");
+    // Bazaar resource descriptions must stay under 500 chars (checked by tests for the brief routes).
+    if ((base + hint).length < 395) r.description = base + hint;
+    else {
+      const short = "Use this when you need: " + r.summary.charAt(0).toLowerCase() + r.summary.slice(1) + ".";
+      r.description = (base + short).length < 395 ? base + short : base.trim();
+    }
+  }
+}
 const routePrice = (r) => r.price || PRICE;
 // Wildberries routes hidden from discovery/showcase (openapi, GET /, MCP tools) while the WB parser VPS is offline and
 // card.wb.ru answers 403. Their Express handlers and x402 payment stay in place, so direct callers keep working.
@@ -1242,7 +1398,7 @@ app.get("/openapi.json", async (req, res) => {
         "derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, " +
         "real-time English translations of MarketTwits market news (macro, central banks, oil/commodities, geopolitics, equities, crypto), AI text tools and weather. " +
         "Bonus specialty: Russian market data (CBR FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channel reading/search.",
-      "x-guidance": `Forty-seven paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
+      "x-guidance": `Fifty-two paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
         `${paid ? `, payTo ${PAY_TO}` : ""}). Feed endpoints, ${PRICE} each: ` +
         `Start here: GET /search/web?q=QUERY ($0.005) web search; GET /page/text?url=URL ($0.006) page text extraction; ` +
         `GET /crypto/price ($0.001), /crypto/funding ($0.003), /crypto/whales ($0.005), /crypto/derivatives ($0.004), /crypto/dex ($0.003), /crypto/sentiment ($0.002); ` +
@@ -1299,7 +1455,13 @@ app.get("/openapi.json", async (req, res) => {
         `GET /crypto/derivatives?symbol=BTC ($0.004) - OKX open interest, long/short ratio, liquidations, funding history; ` +
         `GET /crypto/sentiment ($0.002) - Fear & Greed index and trending coins; GET /crypto/dex?q=PEPE ($0.003) - DexScreener pairs; ` +
         `GET /ai/prompt-injection?text=TEXT ($0.003) - local rule-based injection check; GET /weather?city=Moscow&days=3 ($0.002) - Open-Meteo current weather and forecast. ` +
-        `Free: GET / (service index with the full price list), GET /news/sample (one truncated item), GET /health.`,
+        `New: GET /crypto/prices?symbols=BTC,ETH,SOL ($0.004) and GET /stocks/quotes?symbols=AAPL,MSFT,NVDA ($0.01) - up to 10 symbols per call; ` +
+        `GET /market/brief ($0.015) - crypto + US stocks/indices + macro + prediction markets + top news; ` +
+        `GET /token/due-diligence?token=ETH ($0.015) - price, DEX liquidity, whales, funding, derivatives, sentiment, news; ` +
+        `GET /ru/brief ($0.008) - Russian-market specialty: CBR key rate and FX, MOEX indices and movers, Rosstat fuel, translated MarketTwits Russia news. ` +
+        `Free previews: GET /preview?path=/crypto/price or GET <paid route>?preview=1 returns a small sample marked preview:true without payment (rate-limited). ` +
+        `Payments are settled only after a successful 2xx response; 400/404/502/timeouts are never charged. ` +
+        `Free: GET / (service index with the full price list), GET /news/sample (one truncated item), GET /health, GET /stats (paid-call aggregates, no payer addresses), GET /preview.`,
       contact: { email: "whale2003@proton.me" },
     },
     servers: [{ url: server }],
@@ -1325,6 +1487,21 @@ app.get("/openapi.json", async (req, res) => {
             type: "object", properties: { description: { type: "string" },
               item: { oneOf: [{ $ref: "#/components/schemas/NewsItem" }, { type: "null" }] } },
           } } } } },
+        },
+      },
+      "/stats": {
+        get: {
+          operationId: "getPaidCallStats", summary: "Paid-call aggregates (free, not a paid resource)", tags: ["meta"], security: [],
+          description: "Aggregates of successfully settled paid calls since process start and over the last 24h: counts, USDC totals, per-route counts/revenue, unique payer count. No payer addresses.",
+          responses: { 200: { description: "Aggregates" } },
+        },
+      },
+      "/preview": {
+        get: {
+          operationId: "getRoutePreview", summary: "Free preview sample of a paid route", tags: ["meta"], security: [],
+          description: "Returns a small sample of a paid route marked preview:true, without payment. Also available as GET <paid route>?preview=1. Served from the last successful paid response or a stored example; never calls upstreams. Rate-limited.",
+          parameters: [{ name: "path", in: "query", required: true, description: "Paid route path, e.g. /crypto/price", schema: { type: "string" } }],
+          responses: { 200: { description: "Preview sample" }, 400: { description: "Missing path" }, 404: { description: "Unknown path" }, 429: { description: "Rate limited" } },
         },
       },
       "/health": {
@@ -1366,7 +1543,7 @@ function buildIndex() {
     links: {
       openapi: "/openapi.json",
       sample: "/news/sample",
-      health: "/health",
+      health: "/health", stats: "/stats", preview: "/preview?path=/crypto/price",
       x402scan: X402SCAN_URL,
       mcp: { package: MCP_PACKAGE, npm: `https://www.npmjs.com/package/${MCP_PACKAGE}`, install: `npx -y ${MCP_PACKAGE}`,
         remote: "/mcp", remote_url: `${PUBLIC_URL || DEFAULT_PUBLIC_URL}/mcp`, remote_transport: "streamable-http (POST /mcp, JSON-RPC 2.0)" },
@@ -1669,12 +1846,69 @@ app.get("/admin/product-probe", async (req, res) => {
   catch (e) { res.json({ ok: false, ms: Date.now() - t, error: e.detail || e.message, attempts: e.attempts || [] }); }
 });
 
+// ---------- free preview (never paid): GET /preview?path=/route or GET <paid route>?preview=1 ----------
+const previewStore = createPreviewStore();
+const previewLimit = createRateLimiter({ limit: Number(process.env.PREVIEW_RATE_LIMIT || 60), windowMs: 60_000 });
+const PAID_PATHS = new Set(PAID_ROUTES.map((r) => r.path));
+const ROUTES_BY_PATH = new Map(PAID_ROUTES.map((r) => [r.path, r]));
+function sendPreview(req, res, routePath) {
+  const rl = previewLimit(req.ip || "unknown");
+  res.set("Access-Control-Allow-Origin", "*").set("Cache-Control", "public, max-age=30").set("X-RateLimit-Remaining", String(rl.remaining));
+  if (!rl.ok) return res.set("Retry-After", String(rl.retryAfter)).status(429).json({ error: "rate_limited", detail: "preview limit reached, retry later", preview: true });
+  const p = String(routePath || "").split("?")[0].replace(/\/+$/, "") || "";
+  const norm = p.startsWith("/") ? p : "/" + p;
+  if (!routePath) return res.status(400).json({ error: "path is required, e.g. /preview?path=/crypto/price", preview: true, paid_paths: DISCOVERY_ROUTES.map((r) => r.path) });
+  const [status, body] = buildPreview(norm, { routesByPath: ROUTES_BY_PATH, store: previewStore, priceOf: routePrice, hidden: HIDDEN_FROM_DISCOVERY });
+  return res.status(status).json(body);
+}
+app.get("/preview", (req, res) => sendPreview(req, res, typeof req.query.path === "string" ? req.query.path.trim() : ""));
+app.use((req, res, next) => {
+  if (isPreviewRequest(req) && PAID_PATHS.has(req.path)) return sendPreview(req, res, req.path);
+  next();
+});
+
+// ---------- free public paid-call aggregates (no payer addresses) ----------
+const paidAnalytics = createPaidAnalytics({ file: path.resolve(HERE, process.env.PAID_STATS_FILE || "data/paid-calls.jsonl") });
+paidAnalytics.load();
+app.get("/stats", (_req, res) => res.set("Access-Control-Allow-Origin", "*").set("Cache-Control", "no-store").json(paidAnalytics.stats()));
+// new batch + combo routes: invalid input -> 400 before payment; nothing given and no payment -> 402 (discovery probes).
+app.get("/crypto/prices", (req, res, next) => {
+  if (!anyPresent(req, ["symbols", "symbol", "currency"]) && !hasPayment(req)) return next();
+  const p = parseSymbols(req.query, { kind: "crypto" });
+  return p.error ? res.status(400).json({ error: p.error }) : next();
+});
+app.get("/stocks/quotes", (req, res, next) => {
+  if (!anyPresent(req, ["symbols", "symbol"]) && !hasPayment(req)) return next();
+  const p = parseSymbols(req.query, { kind: "stocks" });
+  return p.error ? res.status(400).json({ error: p.error }) : next();
+});
+app.get("/market/brief", (req, res, next) => { const e = marketBriefInputError(req.query); return e ? res.status(400).json({ error: e }) : next(); });
+app.get("/token/due-diligence", (req, res, next) => {
+  if (!anyPresent(req, ["token", "chain"]) && !hasPayment(req)) return next();
+  if (typeof req.query.token !== "string" || !req.query.token.trim()) return res.status(400).json({ error: "token is required (symbol like BTC, ETH, PEPE or ERC-20 address 0x...)" });
+  const e = tokenDueDiligenceInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/ru/brief", (req, res, next) => { const e = ruBriefInputError(req.query); return e ? res.status(400).json({ error: e }) : next(); });
+// optional ?since= cursor on the window alert routes
+const alertSinceCheck = (req, res, next) => (req.query.since !== undefined && parseSince(req.query.since) === null
+  ? res.status(400).json({ error: "since must be a news item id (non-negative integer) or an ISO 8601 time" }) : next());
+app.get("/news/alerts/check", alertSinceCheck);
+app.get("/news/alerts/new", alertSinceCheck);
 if (MODE === "paid") {
   // CDP: @coinbase/x402 createFacilitatorConfig -> { url, createAuthHeaders } (per-request CDP JWTs)
   const facilitator = new HTTPFacilitatorClient(
     USE_CDP ? createFacilitatorConfig(CDP_API_KEY_ID, CDP_API_KEY_SECRET) : { url: FACILITATOR_URL });
   const resourceServer = new x402ResourceServer(facilitator).register(NETWORK, new ExactEvmScheme())
-    .registerExtension(bazaarResourceServerExtension);
+    .registerExtension(bazaarResourceServerExtension)
+    .onAfterSettle(async (ctx) => {
+      // Runs only after a successful settlement, which the x402 middleware performs only after the handler answered < 400.
+      if (ctx?.result && ctx.result.success === false) return;
+      const rec = settledRecordFrom(ctx, (route) => { const r = ROUTES_BY_PATH.get(route); return r ? routePrice(r) : PRICE; });
+      paidAnalytics.record(rec);
+      const buf = ctx?.transportContext?.responseBody;
+      if (buf && buf.length && buf.length < 400_000) { try { previewStore.capture(rec.route, JSON.parse(Buffer.from(buf).toString("utf8"))); } catch { /* not JSON */ } }
+    });
   const routes = {};
   for (const r of PAID_ROUTES) {
     routes[`GET ${r.path}`] = {
@@ -1742,9 +1976,15 @@ app.get("/news/alerts/check", (req, res) => {
   const hours = parseNumParam(req.query.hours, HOURS_ALERT);
   if (hours === null) return res.status(400).json({ error: "hours must be a number" });
   const sinceMs = Date.now() - hours * 3600e3;
-  const hits = readNews().filter((it) => ts(it) >= sinceMs && matchesTerms(it.text_en, m.terms)); // newest first
+  const cursor = req.query.since !== undefined ? parseSince(req.query.since) : null;
+  if (req.query.since !== undefined && cursor === null) return res.status(400).json({ error: "since must be a news item id (non-negative integer) or an ISO 8601 time" });
+  const all = readNews();
+  const newer = (it) => !cursor ? ts(it) >= sinceMs : cursor.mode === "id" ? Number(it.id) > cursor.id : ts(it) > cursor.ms;
+  const hits = all.filter((it) => newer(it) && matchesTerms(it.text_en, m.terms)); // newest first
+  const newestId = all.length ? Math.max(...all.map((it) => Number(it.id))) : null;
   res.json({ query: m.q, hours, count: hits.length, since: isoSec(sinceMs),
-    latest_id: hits[0]?.id ?? null, latest_published_at: hits[0]?.published_at ?? null,
+    ...(cursor ? { cursor: cursor.mode === "id" ? { mode: "id", id: cursor.id } : { mode: "time", time: cursor.iso } } : {}),
+    latest_id: hits[0]?.id ?? null, latest_published_at: hits[0]?.published_at ?? null, next_since: newestId === null ? null : String(newestId),
     items: hits.slice(0, 5).map(({ id, published_at, importance, text_en, source_url }) => ({ id, published_at, importance, text_en, source_url })) });
 });
 
@@ -1781,7 +2021,21 @@ app.get("/news/alerts/new", (req, res) => {
   const m = qTerms(req, res); if (!m) return;
   const hours = parseNumParam(req.query.hours, HOURS_ALERT_NEW);
   if (hours === null) return res.status(400).json({ error: "hours must be a number" });
-  res.json(alertsNew(readNews(), m.q, hours));
+  const cursor = req.query.since !== undefined ? parseSince(req.query.since) : null;
+  if (req.query.since !== undefined && cursor === null) return res.status(400).json({ error: "since must be a news item id (non-negative integer) or an ISO 8601 time" });
+  const all = readNews();
+  const out = alertsNew(all, m.q, hours);
+  const newestId = all.length ? Math.max(...all.map((it) => Number(it.id))) : null;
+  if (cursor) {
+    const terms = m.terms;
+    const hits = all.filter((it) => it.importance === "high" && (cursor.mode === "id" ? Number(it.id) > cursor.id : ts(it) > cursor.ms) && matchesTerms(it.text_en, terms));
+    const l = hits[0];
+    Object.assign(out, { since: cursor.mode === "id" ? String(cursor.id) : cursor.iso, cursor: cursor.mode === "id" ? { mode: "id", id: cursor.id } : { mode: "time", time: cursor.iso },
+      has_new: hits.length > 0, count: hits.length,
+      latest: l ? { id: l.id, published_at: l.published_at, text_en: l.text_en, source_url: l.source_url } : null });
+  }
+  out.next_since = newestId === null ? null : String(newestId);
+  res.json(out);
 });
 
 app.get("/news/topics/trending", (req, res) => {
@@ -1988,6 +2242,14 @@ app.get("/crypto/brief", cached("/crypto/brief", async (req, res) => { const e =
 app.get("/stock/brief", cached("/stock/brief", async (req, res) => { const e = stockBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await stockBrief(req.query, readNews); res.status(status).json(body); }));
 app.get("/macro/brief", cached("/macro/brief", async (req, res) => { const e = macroBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await macroBrief(req.query, readNews); res.status(status).json(body); }));
 app.get("/polymarket/brief", cached("/polymarket/brief", async (req, res) => { const e = polymarketBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await polymarketBrief(req.query, readNews); res.status(status).json(body); }));
+app.get("/crypto/prices", cached("/crypto/prices", async (req, res) => { const [status, body] = await cryptoPrices(req.query); res.status(status).json(body); }));
+app.get("/stocks/quotes", cached("/stocks/quotes", async (req, res) => { const [status, body] = await stockQuotes(req.query); res.status(status).json(body); }));
+app.get("/market/brief", cached("/market/brief", async (req, res) => { const e = marketBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await marketBrief(req.query, readNews); res.status(status).json(body); }));
+app.get("/token/due-diligence", cached("/token/due-diligence", async (req, res) => {
+  if (typeof req.query.token !== "string" || !req.query.token.trim()) return res.status(400).json({ error: "token is required (symbol like BTC, ETH, PEPE or ERC-20 address 0x...)" });
+  const e = tokenDueDiligenceInputError(req.query); if (e) return res.status(400).json({ error: e });
+  const [status, body] = await tokenDueDiligence(req.query, readNews); res.status(status).json(body); }));
+app.get("/ru/brief", cached("/ru/brief", async (req, res) => { const e = ruBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await ruBrief(req.query, readNews); res.status(status).json(body); }));
 app.get("/defi/brief", cached("/defi/brief", async (req, res) => { const e = defiBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await defiBrief(req.query); res.status(status).json(body); }));
 
 // ---------- remote MCP (Streamable HTTP, JSON-RPC 2.0), free: payment happens on the forwarded paid route ----------

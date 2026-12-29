@@ -143,7 +143,7 @@ async function startServer(env) {
   throw new Error("server did not start");
 }
 
-test("new briefs over HTTP: 402 with 8000, 400 on bad params, discovery lists 47 routes incl. both", async (t) => {
+test("new briefs over HTTP: 402 with 8000, 400 on bad params, discovery lists 52 routes incl. both", async (t) => {
   const fac = http.createServer((req, res) => {
     res.setHeader("content-type", "application/json");
     if (req.url.endsWith("/supported")) return res.end(JSON.stringify({ kinds: [{ x402Version: 2, scheme: "exact", network: "eip155:8453" }], extensions: [], signers: {} }));
@@ -169,7 +169,7 @@ test("new briefs over HTTP: 402 with 8000, 400 on bad params, discovery lists 47
 
   const spec = await (await fetch(base + "/openapi.json")).json();
   const paid = Object.values(spec.paths).filter((v) => v.get?.["x-payment-info"]).length;
-  assert.equal(paid, 47);
+  assert.equal(paid, 52);
   for (const p of ["/polymarket/brief", "/defi/brief"]) {
     const op = spec.paths[p]?.get;
     assert.ok(op?.["x-payment-info"], p + " in openapi");
@@ -178,18 +178,18 @@ test("new briefs over HTTP: 402 with 8000, 400 on bad params, discovery lists 47
   }
   for (const h of ["/product/info", "/product/compare", "/product/monitor", "/alerts/price"]) assert.equal(spec.paths[h], undefined, h);
   const agents = await (await fetch(base + "/agents.json")).json();
-  assert.equal(agents.paid_endpoints, 47);
+  assert.equal(agents.paid_endpoints, 52);
   const llms = await (await fetch(base + "/llms.txt")).text();
   assert.ok(llms.includes("/polymarket/brief") && llms.includes("/defi/brief"));
   const idx = await (await fetch(base + "/")).json();
-  assert.equal(idx.paid_endpoints, 47);
+  assert.equal(idx.paid_endpoints, 52);
   assert.ok(idx.prices.some((e) => e.path === "/polymarket/brief" && e.price_usd === "0.008"));
   assert.ok(idx.prices.some((e) => e.path === "/defi/brief" && e.price_usd === "0.008"));
 
   const r = await fetch(base + "/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
   const tools = (await r.json()).result.tools;
-  assert.equal(tools.length, 47);
+  assert.equal(tools.length, 52);
   assert.ok(tools.some((x) => x.name === "get_polymarket_brief"));
   assert.ok(tools.some((x) => x.name === "get_defi_brief"));
 });

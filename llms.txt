@@ -1,6 +1,6 @@
 # x402 Market & Web Data API (MarketTwits news)
 
-Pay-per-call API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news translated to English, AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, Moscow Exchange quotes, Rosstat fuel prices) and public Telegram channels.
+Pay-per-call API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news translated to English, AI text tools and weather. Specialty: Russian market data (Bank of Russia FX and key rate, Moscow Exchange quotes, Rosstat fuel prices) and public Telegram channels.
 
 Base URL: https://x402-markettwits-news.onrender.com
 Payment: USDC on Base (eip155:8453) via x402
@@ -43,4 +43,22 @@ Remote MCP (Streamable HTTP, JSON-RPC 2.0): https://x402-markettwits-news.onrend
 - GET /alerts/fx?code=USD&min=75&max=95 — official CBR rate outside a min/max band: triggered, rate, breach ($0.0015)
 - GET /digest/daily — daily Russia market digest: CBR key rate, USD/EUR/CNY, Rosstat fuel prices, top news ($0.005)
 
-47 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.008 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
+52 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.015 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
+
+## New batch and combo endpoints
+- GET /crypto/prices?symbols=BTC,ETH,SOL — up to 10 crypto prices in one call ($0.004). Single-symbol /crypto/price stays $0.001.
+- GET /stocks/quotes?symbols=AAPL,MSFT,NVDA — up to 10 stock quotes in one call ($0.01). Single-symbol /stocks/quote stays $0.005.
+- GET /market/brief — crypto + US stocks/indices + macro + prediction markets + top news ($0.015)
+- GET /token/due-diligence?token=ETH — price, DEX liquidity, whales/holders, funding, derivatives, sentiment, news ($0.015)
+- GET /ru/brief — Russian-market specialty: CBR key rate + FX, MOEX index + movers, Rosstat fuel, translated MarketTwits Russia news ($0.008)
+
+## Free preview and stats
+- GET /preview?path=/crypto/price or GET /crypto/price?preview=1 — free sample marked "preview": true. Uses the last successful paid response for that route, otherwise a stored example. Does not call upstreams. Rate-limited per IP.
+- GET /stats — free aggregates of successfully settled paid calls since process start and last 24h. No payer addresses.
+- Payment policy: payment is verified before the handler and settled only after a 2xx response. 400/404/502 and timeouts are not charged.
+
+## Polling alerts
+- GET /alerts/news?q=oil&since=<next_since> — cursor poll; pass back next_since.
+- GET /news/alerts/check?q=oil&since=<next_since> and GET /news/alerts/new?q=oil&since=<next_since> — optional since cursor (item id or ISO time). Response includes next_since.
+- GET /news/since?id=<next_id> — incremental feed cursor.
+- GET /alerts/fx?code=USD&min=75&max=95 — CBR publishes one official rate per day.

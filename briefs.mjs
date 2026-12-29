@@ -368,3 +368,152 @@ export async function defiBrief(q, fns = {}) {
   if (ok.length < 2) return [502, { error: "upstream_unavailable", detail: "fewer than 2 DeFi sources answered", ...body }];
   return [200, body];
 }
+
+
+// =====================================================================================================
+// Revenue combos: GET /market/brief ($0.015), GET /token/due-diligence ($0.015), GET /ru/brief ($0.008)
+// Same partial-success semantics as the other briefs: failed parts are null and listed in errors;
+// 502 (never settled) only when too few parts answered.
+// =====================================================================================================
+import { getKeyRate, getIndex, getMovers, getFuel } from "./ru-data.mjs";
+import { countryNews } from "./news-logic.mjs";
+import { stockQuotes } from "./batches.mjs";
+
+const partOf = ([status, body]) => { if (status !== 200) throw new Error(body?.detail || body?.error || "HTTP " + status); return body; };
+
+function parseSymbolsSafe(raw) {
+  if (typeof raw !== "string") return "stocks must be a comma list of up to 10 tickers";
+  const parts = raw.split(",").map((s) => s.trim()).filter(Boolean);
+  if (!parts.length || parts.length > 10) return "stocks must be a comma list of 1-10 tickers";
+  if (parts.some((s) => !/^[A-Za-z0-9.\-^=]{1,15}$/.test(s))) return "stocks contains an invalid ticker";
+  return null;
+}
+export function marketBriefInputError(q) {
+  if (q.crypto !== undefined && (typeof q.crypto !== "string" || !/^[A-Za-z0-9]{1,15}$/.test(q.crypto.trim()))) return "crypto must be a symbol like BTC, ETH, SOL";
+  if (q.stocks !== undefined) { const p = parseSymbolsSafe(q.stocks); if (p) return p; }
+  return macroBriefInputError(q);
+}
+
+const defaultMarket = { crypto: cryptoBrief, stocks: stockQuotes, macro: macroBrief, prediction: polymarketBrief };
+
+/**
+ * -> [status, body]. Parts: crypto (BTC brief), stocks (quotes), macro (macro brief), predictionMarkets (top Polymarket/Kalshi),
+ * topNews (high-importance MarketTwits, never fails). 200 if at least 3 of 5 parts succeed, else 502.
+ */
+export async function marketBrief(q, readNews = () => [], fns = {}) {
+  const f = { ...defaultMarket, ...fns };
+  const crypto = normCrypto(qstr(q.crypto) || "BTC");
+  const stocks = qstr(q.stocks) || "^GSPC,^IXIC,AAPL,NVDA,MSFT";
+  const hours = macroBriefHours(q);
+  const { values, errors } = await settleAll({
+    crypto: async () => partOf(await f.crypto({ symbol: crypto })),
+    stocks: async () => partOf(await f.stocks({ symbols: stocks })),
+    macro: async () => partOf(await f.macro({ hours: String(hours) }, readNews)),
+    predictionMarkets: async () => partOf(await f.prediction({ limit: "5" }, readNews)),
+    topNews: () => {
+      const items = (readNews() || []).filter((it) => it.importance === "high").slice(0, 10).map(pickNews);
+      return { count: items.length, items };
+    },
+  });
+  const names = ["crypto", "stocks", "macro", "predictionMarkets", "topNews"];
+  const ok = names.filter((n) => values[n] !== null && values[n] !== undefined);
+  const body = { fetchedAt: new Date().toISOString(), crypto_symbol: crypto, hours,
+    crypto: values.crypto, stocks: values.stocks, macro: values.macro, predictionMarkets: values.predictionMarkets, topNews: values.topNews,
+    source_status: statusOf(names, ok, errors), sources_ok: ok, partial: ok.length < names.length, errors };
+  if (ok.length < 3) return [502, { error: "upstream_unavailable", detail: "fewer than 3 market sources answered", ...body }];
+  return [200, body];
+}
+
+export function tokenDueDiligenceInputError(q) {
+  const t = qstr(q.token);
+  if (t && (t.length > 100 || !(/^[A-Za-z0-9-]{1,32}$/.test(t) || /^0x[a-fA-F0-9]{40}$/.test(t)))) return "token must be a symbol (BTC, ETH, PEPE) or an ERC-20 address 0x...";
+  if (q.chain !== undefined && (typeof q.chain !== "string" || !/^[a-z0-9-]{1,30}$/i.test(q.chain.trim()))) return "chain must be a DexScreener chain id like ethereum, solana, base";
+  return null;
+}
+
+const defaultDD = { price: cryptoPriceData, dex: cryptoDexData, whales: cryptoWhalesData, funding: cryptoFundingData,
+  derivatives: cryptoDerivativesData, sentiment: cryptoSentimentData };
+
+/**
+ * -> [status, body]. Parts: price, dex (liquidity/pairs), whales, funding, derivatives, sentiment (+ news, never fails).
+ * 200 if at least 3 of the 6 upstream parts succeed, else 502.
+ */
+export async function tokenDueDiligence(q, readNews = () => [], fns = {}) {
+  const f = { ...defaultDD, ...fns };
+  const token = qstr(q.token);
+  const isAddr = /^0x[a-fA-F0-9]{40}$/.test(token);
+  const sym = isAddr ? null : normCrypto(token);
+  const chain = qstr(q.chain).toLowerCase();
+  const { values, errors } = await settleAll({
+    price: () => { if (!sym) throw new Error("token is an address; spot price needs a symbol"); return f.price({ symbol: sym }); },
+    dex: () => f.dex({ q: token, ...(chain ? { chain } : {}), limit: "8" }),
+    whales: () => f.whales({ token, limit: "10" }),
+    funding: () => { if (!sym) throw new Error("token is an address; funding needs a symbol"); return f.funding({ symbol: sym }); },
+    derivatives: () => { if (!sym) throw new Error("token is an address; derivatives need a symbol"); return f.derivatives({ symbol: sym }); },
+    sentiment: () => f.sentiment({ limit: "10" }),
+  });
+  let items = [];
+  try { items = readNews() || []; } catch { items = []; }
+  const news = sym ? newsForSymbol(items, sym, [], 5) : { query: [token], count: 0, items: [] };
+  const upstream = ["price", "dex", "whales", "funding", "derivatives", "sentiment"];
+  const okUp = upstream.filter((n) => values[n] !== null && values[n] !== undefined);
+  const pairs = Array.isArray(values.dex?.pairs) ? values.dex.pairs : [];
+  const liquidity = pairs.length ? Math.round(pairs.reduce((s, p) => s + (Number(p.liquidity_usd) || 0), 0)) : null;
+  const flags = [];
+  if (liquidity !== null && liquidity < 50_000) flags.push("low DEX liquidity (< $50k across returned pairs)");
+  const fr = Number(values.funding?.funding_rate_pct);
+  if (Number.isFinite(fr) && Math.abs(fr) > 0.05) flags.push("elevated perpetual funding rate");
+  const body = { fetchedAt: new Date().toISOString(), token, symbol: sym, chain: chain || null,
+    price: values.price, dex: values.dex, dex_liquidity_usd_top_pairs: liquidity, whales: values.whales, funding: values.funding,
+    derivatives: values.derivatives, sentiment: values.sentiment, news, risk_flags: flags,
+    source_status: statusOf(upstream, okUp, errors), sources_ok: okUp, partial: okUp.length < upstream.length, errors };
+  if (okUp.length < 3) return [502, { error: "upstream_unavailable", detail: "fewer than 3 token sources answered", ...body }];
+  return [200, body];
+}
+
+const HOURS_DAY_RU = { def: 24, min: 1, max: 168 };
+export function ruBriefInputError(q) {
+  if (q.hours !== undefined && q.hours !== "" && parseNumParam(q.hours, HOURS_DAY_RU) === null) return "hours must be a number (1-168, default 24)";
+  return null;
+}
+
+const defaultRu = { keyRate: getKeyRate, fx: getFx, index: getIndex, movers: getMovers, fuel: getFuel };
+
+function settleWithinRu(p, ms = 8000) {
+  let timer;
+  return Promise.race([p, new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("rosstat timeout")), ms); timer.unref?.(); })])
+    .finally(() => clearTimeout(timer));
+}
+
+/**
+ * -> [status, body]. Parts: keyRate (CBR), fx (CBR USD/EUR/CNY), moexIndex (IMOEX, RTSI), moexMovers, fuel (Rosstat, optional),
+ * news (Russia-related translated MarketTwits, never fails). 200 if at least 2 upstream parts succeed, else 502.
+ */
+export async function ruBrief(q, readNews = () => [], fns = {}) {
+  const f = { ...defaultRu, ...fns };
+  const hours = parseNumParam(q.hours, HOURS_DAY_RU) ?? HOURS_DAY_RU.def;
+  const { values, errors } = await settleAll({
+    keyRate: () => f.keyRate({ months: 12 }),
+    fx: () => f.fx({ codes: ["USD", "EUR", "CNY"] }),
+    moexIndex: () => f.index(["IMOEX", "RTSI"]),
+    moexMovers: () => f.movers({ limit: 5, minValue: 5e6 }),
+    fuel: () => settleWithinRu(f.fuel({ weeks: 1 })),
+    news: () => {
+      let items = [];
+      try { items = readNews() || []; } catch { items = []; }
+      const c = countryNews(items, "RU", hours, "all");
+      return { hours, count: c.count, high_count: c.high_count, top_topics: c.top_topics, items: c.latest };
+    },
+  });
+  const upstream = ["keyRate", "fx", "moexIndex", "moexMovers", "fuel"];
+  const okUp = upstream.filter((n) => values[n] !== null && values[n] !== undefined);
+  const names = [...upstream, "news"];
+  const ok = names.filter((n) => values[n] !== null && values[n] !== undefined);
+  const body = { fetchedAt: new Date().toISOString(), hours,
+    key_rate: values.keyRate, fx: values.fx, moex_index: values.moexIndex, moex_movers: values.moexMovers, fuel: values.fuel, news: values.news,
+    sources: { key_rate: "Bank of Russia (cbr.ru)", fx: "Bank of Russia official rates (cbr.ru)", moex: "Moscow Exchange ISS (delayed ~15 min)",
+      fuel: "Rosstat weekly average fuel prices", news: "MarketTwits (t.me/markettwits), translated to English" },
+    source_status: statusOf(names, ok, errors), sources_ok: ok, partial: okUp.length < upstream.length, errors };
+  if (okUp.length < 2) return [502, { error: "upstream_unavailable", detail: "fewer than 2 Russian-market sources answered", ...body }];
+  return [200, body];
+}

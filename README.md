@@ -189,7 +189,7 @@ allow-list). Keep the token secret, rotate it with `--reset-token`, and put it b
 ## Remote MCP endpoint (`POST /mcp`)
 The server also speaks MCP directly over Streamable HTTP at **https://x402-markettwits-news.onrender.com/mcp** (JSON-RPC 2.0, JSON responses, stateless):
 - `GET /mcp` - free JSON discovery card (endpoint URL, methods, tool count, auto-paying client).
-- `POST /mcp` with `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` - `initialize`, `ping`, `tools/list` (47 tools, same names as the npm package) and `notifications/initialized` (202) are free.
+- `POST /mcp` with `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` - `initialize`, `ping`, `tools/list` (52 tools, same names as the npm package) and `notifications/initialized` (202) are free.
 - `tools/call` forwards to the matching paid GET route, passing through the `PAYMENT-SIGNATURE` (or `X-PAYMENT`) header of the POST. Paid 200 -> tool result with the JSON; unpaid 402 -> tool result with `isError: true` and the x402 `paymentRequired` challenge (price, payTo, network) plus instructions. Clients that cannot attach payment headers can use `npx -y x402-markettwits-mcp`, which pays automatically.
 
 ## Response cache (`X-Cache`)
@@ -197,7 +197,7 @@ Hot paid routes cache successful upstream JSON in memory for a few seconds: 15 s
 
 ## MCP server (`mcp/`)
 `mcp/` is a separate, publish-ready npm package: **`x402-markettwits-mcp`**. It is a stdio MCP server with one tool
-per paid endpoint (47 listed; 4 Wildberries routes are hidden from discovery while the WB parser is offline); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
+per paid endpoint (52 listed; 4 Wildberries routes are hidden from discovery while the WB parser is offline); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
 snapshot. Calls are auto-paid with `@x402/fetch` + `@x402/evm` from `X402_PRIVATE_KEY`, capped at
 `X402_MAX_PAYMENT_USD` (default $0.02) per call. See [mcp/README.md](mcp/README.md). It is not part of the Render build
 (the root `npm ci` ignores it).
@@ -298,3 +298,24 @@ Register at https://www.x402scan.com (Add Server → origin URL).
 `/product/info`, `/product/compare`, `/product/monitor` and `/alerts/price` are temporarily hidden from discovery outputs (`/openapi.json`, `GET /`, `agents.json`, `llms.txt`, MCP tools) while the Wildberries parser VPS is offline and `card.wb.ru` answers 403. The routes themselves still work as before for direct callers. To re-enable, clear `HIDDEN_FROM_DISCOVERY` in `server.mjs`, restore their entries in `agents.json` / `llms.txt` and regenerate `mcp/openapi.snapshot.json`. `/product/history` stays listed (it uses WB's public weekly price CDN).
 
 `.github/workflows/keep-warm.yml` pings `/health` every 10 minutes so the free Render instance stays awake.
+
+
+## Free preview, stats and new paid routes
+
+Free previews (no payment): `GET /preview?path=/crypto/price` or `GET /crypto/price?preview=1`. The response is marked `"preview": true` and contains a small sample: the last successful paid response captured for that route, or the stored example from the route definition. Previews never call upstreams and are rate-limited per IP (60/minute).
+
+`GET /stats` is free and returns aggregates only (since process start and last 24h): settled paid calls, USDC total, per-route counts and revenue, unique payer count. Raw payer addresses are not returned. Records are kept in memory and appended best-effort to `data/paid-calls.jsonl` (ephemeral on Render).
+
+Payments are verified before the handler runs and settled only after the handler finishes with a status below 400. A 4xx/5xx response, including upstream 502 and timeouts, cancels settlement, so the caller is not charged.
+
+New paid routes:
+
+| Route | Price |
+| --- | --- |
+| `GET /crypto/prices?symbols=BTC,ETH,SOL` (up to 10) | $0.004 |
+| `GET /stocks/quotes?symbols=AAPL,MSFT,NVDA` (up to 10) | $0.01 |
+| `GET /market/brief` | $0.015 |
+| `GET /token/due-diligence?token=ETH` | $0.015 |
+| `GET /ru/brief` | $0.008 |
+
+Alert polling: `/alerts/news` returns `next_since`; pass it back as `since`. `/news/alerts/check` and `/news/alerts/new` accept optional `since` (item id or ISO time) and return `next_since`. `/news/since?id=` is the incremental feed cursor.
