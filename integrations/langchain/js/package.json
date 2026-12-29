@@ -1,0 +1,68 @@
+{
+  "name": "x402-markettwits-langchain",
+  "version": "0.1.0",
+  "description": "LangChain.js tools for the x402 MarketTwits API: 52 pay-per-call market, crypto, prediction-market, stock, SEC, news and web endpoints plus combo briefs, paid automatically in USDC on Base via x402.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build",
+    "sync": "node ../../shared/sync.mjs"
+  },
+  "keywords": [
+    "langchain",
+    "langchainjs",
+    "tools",
+    "x402",
+    "usdc",
+    "base",
+    "ai-agents",
+    "crypto",
+    "market-data",
+    "polymarket",
+    "news"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Croomee/x402-markettwits-news.git",
+    "directory": "integrations/langchain/js"
+  },
+  "homepage": "https://github.com/Croomee/x402-markettwits-news/tree/main/integrations/langchain/js#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "@langchain/core": ">=0.3.0"
+  },
+  "dependencies": {
+    "@x402/core": "^2.28.0",
+    "@x402/evm": "^2.28.0",
+    "@x402/fetch": "^2.28.0",
+    "viem": "^2.38.0",
+    "zod": "^3.25.0 || ^4.0.0"
+  },
+  "devDependencies": {
+    "@langchain/core": "^1.5.7",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

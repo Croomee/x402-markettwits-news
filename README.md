@@ -319,3 +319,7 @@ New paid routes:
 | `GET /ru/brief` | $0.008 |
 
 Alert polling: `/alerts/news` returns `next_since`; pass it back as `since`. `/news/alerts/check` and `/news/alerts/new` accept optional `since` (item id or ISO time) and return `next_since`. `/news/since?id=` is the incremental feed cursor.
+
+## Integrations
+
+Ready-to-use agent framework packages live in [`integrations/`](integrations/README.md): `x402-markettwits-agentkit` (Coinbase AgentKit), `x402-markettwits-langchain` (LangChain.js and Python) and `plugin-x402-markettwits` (ElizaOS). They generate one tool per paid route from the OpenAPI snapshot and pay automatically in USDC on Base with `X402_PRIVATE_KEY` (AgentKit can also pay with the agent's EVM wallet).

@@ -1,0 +1,2573 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "x402 Market & Web Data API (MarketTwits news)",
+    "version": "1.1.0"
+  },
+  "paths": {
+    "/news/latest": {
+      "get": {
+        "operationId": "getLatestNews",
+        "summary": "Latest translated MarketTwits news (newest first)",
+        "description": "Latest translated MarketTwits news (newest first), limit 1-50. Use this when you need the full translated MarketTwits feed (global macro, commodities, geopolitics, crypto, Russian market).",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Number of items (newest first)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/important": {
+      "get": {
+        "operationId": "getImportantNews",
+        "summary": "High-importance news only (newest first)",
+        "description": "Only importance=high MarketTwits news (newest first), limit 1-50. Use this when you only want market-moving headlines.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Number of items (newest first)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/search": {
+      "get": {
+        "operationId": "searchNews",
+        "summary": "Keyword search in translated news (newest first)",
+        "description": "Case-insensitive keyword search in translated MarketTwits news (all words must match), limit 1-50. Use this when you need news about a specific topic, ticker, company or country.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Keywords (case-insensitive). Several words = all must match. Hashtags match with or without '#', e.g. 'oil', '#Fed rates'.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Number of items (newest first)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/alerts/check": {
+      "get": {
+        "operationId": "checkNewsAlert",
+        "summary": "Keyword alert check: how many matching items in the last N hours",
+        "description": "Count of news matching q (same matching as /news/search) published in the last N hours (1-168, default 24), plus the 5 most recent Polling: pass since=<next_since from the previous response> (item id or ISO time) to get only items newer than your last poll; the response adds next_since (newest stored item id) to use as the cursor next time.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Keywords (case-insensitive). Several words = all must match. Hashtags match with or without '#', e.g. 'oil', '#Fed rates'.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 24, clamped to 1-168)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          },
+          {
+            "name": "since",
+            "required": false,
+            "description": "Optional polling cursor: only items newer than this news item id (e.g. the next_since from your previous call) or ISO 8601 time. When given, the hours window is ignored.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/summary": {
+      "get": {
+        "operationId": "summarizeNews",
+        "summary": "Short extractive English summary of the latest news on a keyword",
+        "description": "3-5 sentence extractive summary of the latest news matching q (limit 1-50, default 10): lead sentence + de-duplicated headlines, high-importance first. Use this when you need: short extractive English summary of the latest news on a keyword.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Keywords (case-insensitive). Several words = all must match. Hashtags match with or without '#', e.g. 'oil', '#Fed rates'.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Number of latest matching items to summarize (default 10, max 50)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.004"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "4000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/top-topics": {
+      "get": {
+        "operationId": "getTopTopics",
+        "summary": "Top 5 keywords/hashtags in high-importance news of the last N hours",
+        "description": "Top 5 topics (hashtags, names, keywords; counted once per item) across high-importance news of the last N hours (1-72, default 6). Use this when you need: top 5 keywords/hashtags in high-importance news of the last N hours.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 6, clamped to 1-72)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 72,
+              "default": 6
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0025"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/summary/recent": {
+      "get": {
+        "operationId": "summarizeRecentNews",
+        "summary": "Extractive English summary of news on a keyword from the last N hours",
+        "description": "3-5 sentence extractive summary of news matching q published in the last N hours (1-168, default 12; up to 50 items), with high_count. Use for 'what happened with X today'. Use this when you need: extractive English summary of news on a keyword from the last N hours.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Keywords (case-insensitive). Several words = all must match. Hashtags match with or without '#', e.g. 'oil', '#Fed rates'.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 12, clamped to 1-168)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 12
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0035"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/alerts/new": {
+      "get": {
+        "operationId": "checkNewHighAlert",
+        "summary": "Is there new HIGH-importance news on a keyword in the last N hours?",
+        "description": "Checks only importance=high news matching q in the last N hours (1-168, default 6): has_new, count and the latest item. Cheap poll for market-moving alerts on a topic/ticker. Polling: pass since=<next_since from the previous response> (item id or ISO time) to get only items newer than your last poll; the response adds next_since (newest stored item id) to use as the cursor next time.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Keywords (case-insensitive). Several words = all must match. Hashtags match with or without '#', e.g. 'oil', '#Fed rates'.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 6, clamped to 1-168)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 6
+            }
+          },
+          {
+            "name": "since",
+            "required": false,
+            "description": "Optional polling cursor: only items newer than this news item id (e.g. the next_since from your previous call) or ISO 8601 time. When given, the hours window is ignored.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0025"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/topics/trending": {
+      "get": {
+        "operationId": "getTrendingTopics",
+        "summary": "Trending topics in high-importance news with change vs. the previous window",
+        "description": "Top 5 topics (hashtags, names, keywords; counted once per item) in high-importance news of the last N hours (1-72, default 6), each with prev_count in the previous equal-length window, change = count - prev_count, and latest_id/latest_source_url. Use this when you need: trending topics in high-importance news with change vs. the previous window.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 6, clamped to 1-72)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 72,
+              "default": 6
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/since": {
+      "get": {
+        "operationId": "getNewsSince",
+        "summary": "Incremental feed: items newer than the id you already have (cursor polling)",
+        "description": "All stored items with id > id (oldest first, up to limit 1-100, default 50) plus next_id/has_more for the next call. The cheapest way for a bot to poll without duplicates: keep next_id and pass it back. Use this when polling incrementally without duplicates.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "description": "Last item id you already have (0 = from the oldest stored item). Items with a larger id are returned, oldest first.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,15}$"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Max items per page (default 50, max 100)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.001"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/movers": {
+      "get": {
+        "operationId": "getNewsMovers",
+        "summary": "Top gainers/losers reported in the news ('#TICKER = ±X%')",
+        "description": "Parses '#TICKER [Name] = ±X%' price-move mentions (stocks, indices, crypto; RU/US/... from the flag) in news of the last N hours (1-72, default 6), newest mention per ticker, |move| >= min_pct (default 0): top 10 gainers and top 10 losers with the source item. Use this when you need: top gainers/losers reported in the news ('#TICKER = ±X%').",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 6, clamped to 1-72)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 72,
+              "default": 6
+            }
+          },
+          {
+            "name": "min_pct",
+            "required": false,
+            "description": "Minimum absolute move in percent (default 0, max 100), e.g. 3 or 2.5",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+([.,][0-9]+)?$",
+              "default": "0"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0025"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/country": {
+      "get": {
+        "operationId": "getCountryNews",
+        "summary": "News about one country (flag emoji + country keywords) with counts and top topics",
+        "description": "Items of the last N hours (1-168, default 24; importance all|high|medium|low) that carry the country's flag emoji or mention it (e.g. RU: Russia/Kremlin/Bank of Russia/MOEX; US: USA/Fed/White House): count, high_count, share_of_window, top_topics and the 10 latest headlines. Use this when you need: news about one country (flag emoji + country keywords) with counts and top topics.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "description": "ISO 3166-1 alpha-2 country code (e.g. US, RU, CN, UA, IR, GB; UK = GB; EU accepted)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            }
+          },
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 24, clamped to 1-168)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          },
+          {
+            "name": "importance",
+            "required": false,
+            "description": "Importance filter (default all)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "high",
+                "medium",
+                "low"
+              ],
+              "default": "all"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/data-surprises": {
+      "get": {
+        "operationId": "getDataSurprises",
+        "summary": "Macro data and earnings vs. expectations: actual, expected, previous, surprise",
+        "description": "Parses releases like 'US Pending Home Sales (Sep) = -7.3% m/m (exp. -0.5% / prev. +0.3%)' and earnings lines like '3Q REV. $14.58B, EST. $12.87B' from news of the last N hours (1-168, default 24; optional q filter): indicator, actual, expected, previous, unit, surprise (actual - expected), surprise_pct and direction above/below/inline.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 24, clamped to 1-168)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "description": "Optional keyword filter (same matching as /news/search)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.003"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/sentiment": {
+      "get": {
+        "operationId": "getNewsSentiment",
+        "summary": "Heuristic bullish/bearish tone of news on a keyword (lexicon, not a model)",
+        "description": "Scores each item matching q in the last N hours (1-168, default 24) with a keyword/emoji lexicon (rise/beat/upgrade vs. fall/miss/sanctions, ⬆️/⬇️) plus explicit '= ±X%' moves, and returns bullish/bearish/neutral counts, score = (bullish - bearish)/count in [-1, 1], a label and examples. method is always 'heuristic'.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Keywords (case-insensitive). Several words = all must match. Hashtags match with or without '#', e.g. 'oil', '#Fed rates'.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 24, clamped to 1-168)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0025"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/news/digest": {
+      "get": {
+        "operationId": "getNewsDigest",
+        "summary": "Sectioned briefing: central banks, macro, energy, equities, crypto, geopolitics",
+        "description": "Groups news of the last N hours (1-48, default 24) into central_banks, macro, energy, equities, crypto and geopolitics by keyword rules (an item may appear in several), each with count, high_count and up to 5 headlines (high first, then newest), plus top_topics of high items. Use this when you need: sectioned briefing: central banks, macro, energy, equities, crypto, geopolitics.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Look-back window in hours (default 24, clamped to 1-48)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 48,
+              "default": 24
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/ru/fx": {
+      "get": {
+        "operationId": "getCbrFxRates",
+        "summary": "Official Bank of Russia FX rates (RUB) with day-over-day change",
+        "description": "CBR official exchange rates from cbr.ru XML_daily.asp for a date (default: the latest set) and optional currency codes: per currency nominal, value (RUB per nominal), per_unit (RUB per 1 unit), previous set's per_unit, change and change_pct. Cached 30 min (past dates 7 days). Use this when you need official Bank of Russia RUB exchange rates (unique Russian-market data).",
+        "tags": [
+          "ru-data"
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "required": false,
+            "description": "Rates date YYYY-MM-DD (default: latest set by CBR; 1992-07-01 .. tomorrow)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "codes",
+            "required": false,
+            "description": "Comma-separated ISO currency codes (default: all ~55 CBR currencies), e.g. USD,EUR,CNY",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}(,[A-Za-z]{3}){0,29}$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.001"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/ru/key-rate": {
+      "get": {
+        "operationId": "getCbrKeyRate",
+        "summary": "Bank of Russia key rate: current level, since when, and recent changes",
+        "description": "Current CBR key rate (% p.a.) from the cbr.ru DailyInfo web service (KeyRateXML; the hd_base/KeyRate page as fallback): rate, as_of, effective_since, previous_rate, last_change_bp and every change in the last `months` (default 24) newest first, plus min/max in the window. Cached 3 h. Use this when you need the Bank of Russia key rate and its change history.",
+        "tags": [
+          "ru-data"
+        ],
+        "parameters": [
+          {
+            "name": "months",
+            "required": false,
+            "description": "History window in months for `changes` (default 24, max 120)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "default": 24
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.001"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/moex/quote": {
+      "get": {
+        "operationId": "getMoexQuote",
+        "summary": "Moscow Exchange stock quote (delayed ~15 min): price, change, volume, bid/offer",
+        "description": "One MOEX shares-market ticker from MOEX ISS (main board TQBR when listed): price (last trade, or previous close before the session's first trade), change/change_pct vs previous close, open/high/low, bid/offer, volume, value_rub, market cap, trading status. Data is delayed ~15 minutes (delayed: true). Unknown ticker -> 404 (not settled). Use this when you need a Moscow Exchange stock quote.",
+        "tags": [
+          "ru-data"
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "required": true,
+            "description": "MOEX ticker (SECID) on the shares market, e.g. SBER, GAZP, LKOH, YDEX, T",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,11}$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/moex/index": {
+      "get": {
+        "operationId": "getMoexIndex",
+        "summary": "MOEX index values (IMOEX, RTSI, sector indices) or the index catalogue",
+        "description": "Index level, change/change_pct vs previous close, open/high/low, month/year change, annual high/low and traded value for up to 5 codes (default IMOEX), or code=list for the catalogue of MOEX stock indices (SNDX board + RTS*). Delayed ~15 minutes. Unknown codes -> 404 (not settled). Use this when you need the IMOEX / RTS index level.",
+        "tags": [
+          "ru-data"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "required": false,
+            "description": "Index code(s), up to 5 comma-separated (default IMOEX; e.g. RTSI, MOEXBMI, MOEXOG), or `list` for the catalogue of stock indices",
+            "schema": {
+              "type": "string",
+              "pattern": "^([A-Za-z0-9]{2,16}(,[A-Za-z0-9]{2,16}){0,4}|list)$",
+              "default": "IMOEX"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/moex/movers": {
+      "get": {
+        "operationId": "getMoexMovers",
+        "summary": "Top gainers and losers on the Moscow Exchange main board (TQBR), with market breadth",
+        "description": "Ranks TQBR shares by change vs previous close (turnover >= min_value RUB, default 5 mln): top `limit` gainers and losers (default 10, max 50), advancers/decliners/unchanged. Before the session's first trades (mode previous_session) it ranks the last completed session from ISS history. Delayed ~15 minutes. Use this when you need top MOEX gainers and losers.",
+        "tags": [
+          "ru-data"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Gainers and losers to return (each side, default 10, max 50)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          },
+          {
+            "name": "min_value",
+            "required": false,
+            "description": "Minimum turnover in RUB to count a stock (default 5000000; filters illiquid names)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+([.,][0-9]+)?$",
+              "default": "5000000"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/ru/fuel": {
+      "get": {
+        "operationId": "getRuFuelPrices",
+        "summary": "Russian retail fuel prices (AI-92/95/98, diesel) — Rosstat weekly averages",
+        "description": "Average retail pump prices across Russia from Rosstat's weekly release (rosstat.gov.ru nedel_sred_cen.xlsx): price (RUB/l), as_of, week-over-week change, 4-week and year-to-date change and `weeks` of history per fuel. Rosstat publishes weekly (usually Wednesday, prices as of Monday); cached 6 h, a stale copy (stale: true) is served for up to 14 days if Rosstat is unreachable.",
+        "tags": [
+          "ru-data"
+        ],
+        "parameters": [
+          {
+            "name": "weeks",
+            "required": false,
+            "description": "Weekly history points to include per fuel (0-52, default 4)",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 52,
+              "default": 4
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/tg/channel/latest": {
+      "get": {
+        "operationId": "getTelegramChannelLatest",
+        "summary": "Latest posts of a public Telegram channel (text, date, views, link)",
+        "description": "Reads the public web preview t.me/s/<channel> (no login): newest `limit` posts (default 20, max 50) with id, date, text (HTML stripped, emoji kept), views, link, media types and channel title/subscribers. Channels without a public preview or that do not exist -> 404 (not settled). Cached 2 min. Use this when you need: latest posts of a public Telegram channel (text, date, views, link).",
+        "tags": [
+          "telegram"
+        ],
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "description": "Public Telegram channel username (5-32 chars; '@name' or a t.me link also accepted), e.g. markettwits",
+            "schema": {
+              "type": "string",
+              "pattern": "^@?[A-Za-z][A-Za-z0-9_]{3,31}$"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Messages to return (default 20, max 50)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/tg/search": {
+      "get": {
+        "operationId": "searchTelegramChannels",
+        "summary": "Search up to 5 public Telegram channels for a keyword",
+        "description": "Runs Telegram's own channel search (t.me/s/<channel>?q=) on 1-5 public channels, merges the matches newest first (up to `limit`, default 20) with per-channel counts/errors. 404 when no channel exists, 502 when all fail; partial failures are reported in per_channel. Use this when you need: search up to 5 public Telegram channels for a keyword.",
+        "tags": [
+          "telegram"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Keywords (case-insensitive). Several words = all must match. Hashtags match with or without '#', e.g. 'oil', '#Fed rates'.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "channels",
+            "required": true,
+            "description": "1-5 comma-separated public channel usernames, e.g. markettwits,rbc_news",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Messages to return (default 20, max 50)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.003"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/product/history": {
+      "get": {
+        "operationId": "getProductPriceHistory",
+        "summary": "Wildberries price history: weekly CDN points + observed + live price, min/max/avg, 30-day change",
+        "description": "Wildberries price history for url: weekly points from WB's price CDN, prices observed by this service and the live price. Returns points (oldest first), current, stats min/max/avg, change_30d, and history_limited when only the current price exists. Ozon: live price only. 502 (payment not settled) if no price is available.",
+        "tags": [
+          "product"
+        ],
+        "parameters": [
+          {
+            "name": "url",
+            "required": true,
+            "description": "Product page URL: https://www.wildberries.ru/catalog/<id>/detail.aspx (also wb.ru, *.wildberries.ru) or https://www.ozon.ru/product/<slug>-<id>/ (also *.ozon.ru)",
+            "schema": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 2000
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/alerts/news": {
+      "get": {
+        "operationId": "checkNewsKeywordAlert",
+        "summary": "Keyword alert: new HIGH-importance news since an id or time",
+        "description": "High-importance MarketTwits news matching any (or all) of 1-10 keywords, newer than since (an item id, same cursor as /news/since, or an ISO time; default last 24h). Returns triggered, count, up to 20 items newest first with matched keywords, and next_since for the next poll. Polling: store next_since and pass it as since on the next poll to receive only newer matches (no duplicates).",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "1-10 keywords separated by commas or spaces (case-insensitive, '#' optional), e.g. 'oil,OPEC' or 'Fed rates'. match=any (default): any keyword; match=all: every keyword.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "since",
+            "required": false,
+            "description": "News item id you already have (same cursor as /news/since: larger ids are new) or an ISO 8601 time (published after it). Default: last 24 hours.",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "match",
+            "required": false,
+            "description": "any (default): an item matching any keyword triggers; all: every keyword must appear",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "all"
+              ],
+              "default": "any"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/alerts/fx": {
+      "get": {
+        "operationId": "checkFxRateAlert",
+        "summary": "FX alert: is the official CBR rate of a currency outside your min/max band?",
+        "description": "Latest official Bank of Russia rate (RUB per 1 unit, as /ru/fx) for one currency vs min and/or max: triggered, rate, breach below_min|above_max|null, distance and the CBR date. Unknown code -> 404, cbr.ru failure -> 502 (neither is settled). Polling: the CBR publishes one official rate per day, so polling more often than a few times per day adds no new data; compare date with your previous call.",
+        "tags": [
+          "alerts",
+          "ru-data"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "description": "ISO currency code quoted by the Bank of Russia, e.g. USD, EUR, CNY",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            }
+          },
+          {
+            "name": "min",
+            "required": false,
+            "description": "Lower bound in RUB per 1 unit of the currency (e.g. 75). Give min and/or max.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+([.,][0-9]+)?$"
+            }
+          },
+          {
+            "name": "max",
+            "required": false,
+            "description": "Upper bound in RUB per 1 unit of the currency (e.g. 95). Give min and/or max.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+([.,][0-9]+)?$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.0015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1500"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/digest/daily": {
+      "get": {
+        "operationId": "getDailyRuMarketDigest",
+        "summary": "Daily Russia market digest: key rate, USD/EUR/CNY, fuel prices, top news",
+        "description": "One call: CBR key rate, official USD/EUR/CNY rates with change, Rosstat weekly fuel prices and the top high-importance news of 24h with topics. Fuel is null with a note if Rosstat is slow (call still succeeds); 502, not settled, only if both key rate and FX fail. Use this when you need a daily Russian-market digest.",
+        "tags": [
+          "digest",
+          "ru-data"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Number of top news headlines (default 7, max 20)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 7
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/search/web": {
+      "get": {
+        "operationId": "searchWeb",
+        "summary": "Web search results: title, url, snippet from public search",
+        "description": "Returns up to 10 web search results (title, url, snippet) via Bing Search RSS with DuckDuckGo HTML and Wikipedia Search fallbacks. 5-minute cache. Use this when you need: web search results: title, url, snippet from public search.",
+        "tags": [
+          "web"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Search query (1-200 characters)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Maximum results (default 5, max 10)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 5
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/page/text": {
+      "get": {
+        "operationId": "extractPageText",
+        "summary": "Extract clean main text / markdown from a public web page URL",
+        "description": "Fetches a public http/https URL (with SSRF protection blocking localhost, private, link-local, metadata IPs including after DNS and redirects, 2 MB / 12 s cap) and extracts title, description, and readable markdown text. Use this when you need: extract clean main text / markdown from a public web page URL.",
+        "tags": [
+          "web"
+        ],
+        "parameters": [
+          {
+            "name": "url",
+            "required": true,
+            "description": "Public http/https URL to extract main text/markdown from (localhost/private/metadata IPs blocked)",
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "minLength": 8,
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "max_chars",
+            "required": false,
+            "description": "Maximum characters to return (default 15000, max 50000)",
+            "schema": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 50000,
+              "default": 15000
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.006"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "6000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/price": {
+      "get": {
+        "operationId": "getCryptoPrice",
+        "summary": "Live crypto price + 24h change, volume and market cap",
+        "description": "Current spot price and 24h percent change for a cryptocurrency (CoinGecko free API primary, with OKX and Kraken public spot fallbacks when rate-limited). 30-second cache. Use this when you need: live crypto price + 24h change, volume and market cap.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Crypto ticker or CoinGecko id, e.g. BTC, ETH, SOL, DOGE, PEPE",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,32}$"
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "description": "Quote currency (default usd)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "usd",
+                "eur",
+                "rub",
+                "gbp",
+                "btc",
+                "eth"
+              ],
+              "default": "usd"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.001"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "1000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/whales": {
+      "get": {
+        "operationId": "getCryptoWhales",
+        "summary": "Crypto whale activity: largest recent trades, BTC mempool txs & ERC-20 holder stats",
+        "description": "Real public whale/large-flow analytics for a token symbol or ERC-20 contract address: largest recent OKX spot trades with buy/sell USD flow imbalance, largest recent unconfirmed BTC mempool transactions (for BTC via mempool.space), and Ethereum ERC-20 holder/transfer counts (via Ethplorer). Never mocked.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "description": "Crypto symbol (e.g. BTC, ETH, SOL, PEPE) or Ethereum ERC-20 contract address (0x...)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 42
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Maximum large trades / mempool txs to return (default 10, max 20)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/funding": {
+      "get": {
+        "operationId": "getCryptoFunding",
+        "summary": "Perpetual futures funding rate, annualized yield, mark price & open interest",
+        "description": "Live perpetual swap funding rate, annualized rate, next funding time, mark price, and open interest from OKX Public Derivatives API with Kraken Futures fallback. 60-second cache. Use this when you need: perpetual futures funding rate, annualized yield, mark price & open interest.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Perpetual swap base symbol, e.g. BTC, ETH, SOL, DOGE, XRP",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,15}$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.003"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/ai/summarize": {
+      "get": {
+        "operationId": "summarizeText",
+        "summary": "Fast local extractive text summary and keywords (English & Russian)",
+        "description": "Deterministic local extractive summarizer (no external LLM): ranks sentences by normalized term frequency with lead-position weighting and returns the top 1-10 sentences in original order plus top keywords and compression ratio. Use this when you need: fast local extractive text summary and keywords (English & Russian).",
+        "tags": [
+          "ai"
+        ],
+        "parameters": [
+          {
+            "name": "text",
+            "required": true,
+            "description": "Source text to summarize locally (20-50000 characters, English or Russian)",
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 50000
+            }
+          },
+          {
+            "name": "sentences",
+            "required": false,
+            "description": "Number of key sentences to extract (default 3, max 10)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 3
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.004"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "4000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/predict/markets": {
+      "get": {
+        "operationId": "getPredictionMarkets",
+        "summary": "Prediction markets: questions, implied probabilities, volume, close dates (Polymarket, Kalshi)",
+        "description": "Search open prediction markets on Polymarket (gamma public-search) and Kalshi (series catalogue matched locally, then open events). Per event: title, url, volume, end/close date and up to 8 markets with outcome prices (0-1 = implied probability). venue=polymarket|kalshi|all (default all). 60 s cache.",
+        "tags": [
+          "prediction-markets"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Search text, e.g. 'fed rate cut', 'bitcoin'",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "venue",
+            "required": false,
+            "description": "Which venue(s) to search",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "polymarket",
+                "kalshi"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Max events returned",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/stocks/quote": {
+      "get": {
+        "operationId": "getStockQuote",
+        "summary": "Stock quote: price, change, day range, volume, 52-week range",
+        "description": "Latest quote for a stock, ETF, index or FX symbol (Yahoo Finance chart API; CNBC quote fallback). previous_close is the prior session close. 60 s cache. Use this when you need: stock quote: price, change, day range, volume, 52-week range.",
+        "tags": [
+          "stocks"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Ticker, e.g. AAPL, BRK-B, ^GSPC, EURUSD=X",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9.\\-^=]{1,15}$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/stocks/history": {
+      "get": {
+        "operationId": "getStockHistory",
+        "summary": "Stock price history: OHLCV candles for a range",
+        "description": "OHLCV candles from the Yahoo Finance chart API (stockanalysis.com fallback for US daily data), plus period change, high and low. range 1d|5d|1mo|3mo|6mo|1y|2y|5y (default 1mo), interval 1d|1wk|1mo (default 1d). 5 min cache. Use this when you need: stock price history: OHLCV candles for a range.",
+        "tags": [
+          "stocks"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Ticker, e.g. AAPL, BRK-B, ^GSPC",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9.\\-^=]{1,15}$"
+            }
+          },
+          {
+            "name": "range",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1d",
+                "5d",
+                "1mo",
+                "3mo",
+                "6mo",
+                "1y",
+                "2y",
+                "5y"
+              ],
+              "default": "1mo"
+            }
+          },
+          {
+            "name": "interval",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1d",
+                "1wk",
+                "1mo"
+              ],
+              "default": "1d"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/sec/filings": {
+      "get": {
+        "operationId": "getSecFilings",
+        "summary": "Latest SEC EDGAR filings for a company, with document links",
+        "description": "Most recent SEC filings for a ticker or CIK from data.sec.gov/submissions (ticker -> CIK via www.sec.gov/files/company_tickers.json). Optional form filter (8-K, 10-K, 10-Q, 13F matches 13F-HR, 4 ...). Each filing has form, dates, accession number, items and links to the document and filing index. 10 min cache.",
+        "tags": [
+          "sec",
+          "stocks"
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "required": true,
+            "description": "Ticker (AAPL, BRK-B) or numeric CIK",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+            }
+          },
+          {
+            "name": "form",
+            "required": false,
+            "description": "SEC form type filter, e.g. 8-K, 10-K, 10-Q, 13F",
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.005"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/derivatives": {
+      "get": {
+        "operationId": "getCryptoDerivatives",
+        "summary": "Crypto derivatives: open interest, long/short ratio, recent liquidations, funding history",
+        "description": "OKX public data for a coin: USDT-swap open interest and 24h OI change, hourly OI/volume series, long/short account ratio (24h hourly), up to 100 most recent filled liquidation orders (long vs short counts) and the last 21 funding rates. Hyperliquid fallback (OI, funding, funding history; no long/short or liquidations). 60 s cache.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Coin symbol, e.g. BTC, ETH, SOL",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,15}$"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.004"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "4000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/sentiment": {
+      "get": {
+        "operationId": "getCryptoSentiment",
+        "summary": "Crypto sentiment: Fear & Greed index and trending coins",
+        "description": "Crypto Fear & Greed Index (alternative.me) with previous day, week ago and 8-day history, plus CoinGecko trending search coins with price and 24h change. If one source fails the other is still returned (partial true). 5 min cache. Use this when you need: crypto sentiment: Fear & Greed index and trending coins.",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Max trending coins",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/dex": {
+      "get": {
+        "operationId": "getCryptoDexPairs",
+        "summary": "DEX pairs: price, liquidity, 24h volume, chain (DexScreener)",
+        "description": "DexScreener lookup by token symbol/name, token address or pair address (with chain). Returns pairs sorted by liquidity: chain, dex, price USD, liquidity, 1h/24h volume, price change, buys/sells, FDV, market cap, creation time. Unknown token -> 404. 30 s cache. Use this when you need: dEX pairs: price, liquidity, 24h volume, chain (DexScreener).",
+        "tags": [
+          "crypto"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "description": "Symbol/name (PEPE), token address or pair address",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "chain",
+            "required": false,
+            "description": "Optional DexScreener chain id filter, e.g. ethereum, solana, base, bsc",
+            "schema": {
+              "type": "string",
+              "maxLength": 30
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "default": 10
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.003"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/ai/prompt-injection": {
+      "get": {
+        "operationId": "checkPromptInjection",
+        "summary": "Rule-based prompt-injection check: safe / suspicious / malicious with matched signals",
+        "description": "Local heuristic detector (no external LLM) for English and Russian injection patterns: instruction overrides, system-prompt extraction, role hijacks/jailbreaks, fake role markers, data exfiltration, hidden/encoded payloads. Returns verdict (score 0 safe, 1-2 suspicious, >=3 malicious), score and matched signals with weights. Heuristic, not a guarantee.",
+        "tags": [
+          "ai",
+          "security"
+        ],
+        "parameters": [
+          {
+            "name": "text",
+            "required": true,
+            "description": "Text to check (e.g. user input or retrieved content)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.003"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "3000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/weather": {
+      "get": {
+        "operationId": "getWeather",
+        "summary": "Current weather and daily forecast for a city",
+        "description": "Open-Meteo geocoding of the city, then current conditions (temperature, feels-like, humidity, precipitation, wind, pressure) and a daily forecast for 1-7 days (default 3). MET Norway Locationforecast fallback. Unknown city -> 404. 10 min cache. Use this when you need: current weather and daily forecast for a city.",
+        "tags": [
+          "weather"
+        ],
+        "parameters": [
+          {
+            "name": "city",
+            "required": true,
+            "description": "City name, e.g. Moscow, Berlin, New York",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "days",
+            "required": false,
+            "description": "Forecast days",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7,
+              "default": 3
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.002"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/brief": {
+      "get": {
+        "operationId": "getCryptoBrief",
+        "summary": "Crypto brief: price, funding, derivatives, whales and sentiment in one call",
+        "description": "One aggregated crypto snapshot for a symbol: spot price and 24h change, perpetual funding rate, derivatives (open interest, long/short ratio, liquidations), top 5 whale trades and market sentiment (Fear & Greed, trending coins). Sub-sources are fetched in parallel; a failed part is null and listed in errors. 200 if at least 2 of 5 parts succeed, otherwise 502 (not charged).",
+        "tags": [
+          "crypto",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Crypto symbol, e.g. BTC, ETH, SOL",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 15
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/stock/brief": {
+      "get": {
+        "operationId": "getStockBrief",
+        "summary": "Stock brief: quote, latest SEC filings and recent MarketTwits news in one call",
+        "description": "One aggregated stock snapshot for a ticker: live quote (price, change, day range, 52-week range), the 5 latest SEC EDGAR filings with links, and up to 5 recent MarketTwits news items mentioning the ticker or company. Quote and filings are fetched in parallel; a failed part is null and listed in errors. 200 if the quote or the SEC filings succeed, otherwise 502 (not charged).",
+        "tags": [
+          "stocks",
+          "sec",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "required": true,
+            "description": "Stock ticker, e.g. AAPL, TSLA, BRK-B",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 15
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/macro/brief": {
+      "get": {
+        "operationId": "getMacroBrief",
+        "summary": "Macro brief: MarketTwits macro digest, Fed/rates prediction markets, CBR FX and crypto sentiment in one call",
+        "description": "One aggregated macro snapshot: a sectioned MarketTwits digest of the last N hours (central banks, macro data, energy, geopolitics), top Fed/rates and recession prediction markets from Polymarket/Kalshi with implied probabilities, official Bank of Russia FX rates for USD/EUR/CNY, and crypto Fear & Greed plus trending coins. Parts are fetched in parallel; a failed part is null and listed in errors. 200 if at least 2 of 4 parts succeed, otherwise 502 (not charged).",
+        "tags": [
+          "macro",
+          "news",
+          "prediction-markets",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "News digest window in hours (default 24, 1-168)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/polymarket/brief": {
+      "get": {
+        "operationId": "getPolymarketBrief",
+        "summary": "Prediction-market brief: Polymarket markets, Kalshi markets and matching MarketTwits news in one call",
+        "description": "One aggregated prediction-market snapshot: Polymarket events with outcome prices (implied probabilities), volume and liquidity (top events by 24h volume when query is omitted, otherwise events matching query), matching Kalshi markets, and up to 5 recent MarketTwits news items related to the query or top markets. Parts are fetched in parallel; a failed part is null and listed in errors. 200 if Polymarket succeeds or at least 2 of 3 parts succeed, otherwise 502 (not charged).",
+        "tags": [
+          "prediction-markets",
+          "polymarket",
+          "kalshi",
+          "news",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "required": false,
+            "description": "Optional topic, e.g. fed, bitcoin, election. Omit for top markets by 24h volume",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "description": "Max events per venue (default 5, 1-10)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 5
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/defi/brief": {
+      "get": {
+        "operationId": "getDefiBrief",
+        "summary": "DeFi brief: chain TVL and top protocols, top DEX pairs, funding and market sentiment in one call",
+        "description": "One aggregated DeFi snapshot for a chain (default Base): DeFiLlama chain TVL with rank, top protocols by TVL, chain DEX volume and stablecoin supply; top DEX pairs by liquidity for a token (default ETH, DexScreener with GeckoTerminal fallback); perpetual funding rate for the token and crypto sentiment (Fear & Greed, trending coins). Parts are fetched in parallel; a failed part is null and listed in errors. 200 if at least 2 of 3 parts succeed, otherwise 502 (not charged).",
+        "tags": [
+          "defi",
+          "crypto",
+          "dex",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "chain",
+            "required": false,
+            "description": "Chain name, e.g. Base, Ethereum, Solana, Arbitrum (default Base)",
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "Base"
+            }
+          },
+          {
+            "name": "token",
+            "required": false,
+            "description": "DEX token symbol/name or token/pair address (default ETH)",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "ETH"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/crypto/prices": {
+      "get": {
+        "operationId": "getCryptoPrices",
+        "summary": "Batch crypto prices: up to 10 symbols in one call",
+        "description": "Spot price, 24h change, volume and market cap for 1-10 comma-separated crypto symbols (same data as /crypto/price, CoinGecko with OKX/Kraken fallbacks). Cheaper than paying /crypto/price per coin for 5+ coins. Symbols that fail are listed in failed/errors; 502 (not charged) only if no symbol returned data. Use this when you need several crypto prices in one call instead of paying per coin.",
+        "tags": [
+          "crypto",
+          "batch"
+        ],
+        "parameters": [
+          {
+            "name": "symbols",
+            "required": true,
+            "description": "1-10 comma-separated symbols, e.g. BTC,ETH,SOL",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "description": "Quote currency",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "usd",
+                "eur",
+                "rub",
+                "gbp",
+                "btc",
+                "eth"
+              ],
+              "default": "usd"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.004"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "4000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/stocks/quotes": {
+      "get": {
+        "operationId": "getStockQuotes",
+        "summary": "Batch stock quotes: up to 10 tickers in one call",
+        "description": "Latest quote (price, change, day range, volume, 52-week range) for 1-10 comma-separated tickers: stocks, ETFs, indices (^GSPC) or FX (EURUSD=X). Same data as /stocks/quote, cheaper than paying per ticker for 3+ tickers. Tickers that fail are listed in failed/errors; 502 (not charged) only if none returned data. Use this when you need several stock quotes in one call.",
+        "tags": [
+          "stocks",
+          "batch"
+        ],
+        "parameters": [
+          {
+            "name": "symbols",
+            "required": true,
+            "description": "1-10 comma-separated tickers, e.g. AAPL,MSFT,NVDA,^GSPC",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "10000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/market/brief": {
+      "get": {
+        "operationId": "getMarketBrief",
+        "summary": "Whole-market brief: crypto, US stocks/indices, macro, prediction markets and top news in one call",
+        "description": "One cross-asset snapshot: crypto brief for BTC (price, funding, derivatives, whales, sentiment), quotes for US indices and megacaps (^GSPC, ^IXIC, AAPL, NVDA, MSFT by default), macro brief (MarketTwits macro digest, Fed/rates prediction markets, CBR USD/EUR/CNY, crypto sentiment), top Polymarket/Kalshi markets, and the 10 latest high-importance MarketTwits headlines. Parts load in parallel; failed parts are null and listed in errors. 200 if at least 3 of 5 parts succeed, otherwise 502 (not charged). Cached 30 s.",
+        "tags": [
+          "brief",
+          "crypto",
+          "stocks",
+          "macro",
+          "prediction-markets",
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "crypto",
+            "required": false,
+            "description": "Crypto symbol for the crypto section (default BTC)",
+            "schema": {
+              "type": "string",
+              "default": "BTC"
+            }
+          },
+          {
+            "name": "stocks",
+            "required": false,
+            "description": "1-10 comma-separated tickers for the stocks section (default ^GSPC,^IXIC,AAPL,NVDA,MSFT)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Macro news window in hours",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "15000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/token/due-diligence": {
+      "get": {
+        "operationId": "getTokenDueDiligence",
+        "summary": "Token due diligence: price, DEX liquidity, whales/holders, funding, derivatives, sentiment and news",
+        "description": "One call to screen a crypto token: spot price and 24h change, DEX pairs with liquidity and volume (DexScreener, GeckoTerminal fallback) plus summed liquidity of the top pairs, whale trades / holder stats, perpetual funding, derivatives (open interest, long/short ratio, liquidations), market sentiment, related MarketTwits news and simple risk_flags. token is a symbol (BTC, PEPE) or ERC-20 address; optional chain filters DEX pairs. Failed parts are null and listed in errors; 200 if at least 3 of 6 upstream parts succeed, otherwise 502 (not charged). Cached 30 s.",
+        "tags": [
+          "crypto",
+          "dex",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "description": "Token symbol (BTC, ETH, SOL, PEPE) or ERC-20 contract address 0x...",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chain",
+            "required": false,
+            "description": "Optional DexScreener chain id for DEX pairs, e.g. ethereum, solana, base",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.015"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "15000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/ru/brief": {
+      "get": {
+        "operationId": "getRuMarketBrief",
+        "summary": "Russian market brief: CBR key rate and FX, MOEX indices and movers, Rosstat fuel, translated MarketTwits Russia news",
+        "description": "Specialty Russian-market snapshot in one call: Bank of Russia key rate with last change, official CBR USD/EUR/CNY rates, MOEX indices IMOEX and RTSI, top MOEX TQBR gainers/losers, Rosstat weekly fuel prices, and Russia-related MarketTwits news translated to English (hours 1-168, default 24). Failed parts are null and listed in errors; 200 if at least 2 upstream parts succeed, otherwise 502 (not charged). Cached 30 s.",
+        "tags": [
+          "ru-data",
+          "moex",
+          "cbr",
+          "brief"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "News window in hours",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.008"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "8000"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

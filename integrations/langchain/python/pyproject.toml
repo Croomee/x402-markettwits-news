@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "x402-markettwits-langchain"
+version = "0.1.0"
+description = "LangChain tools for the x402 MarketTwits API: 52 pay-per-call market, crypto, prediction-market, stock, SEC, news and web endpoints plus combo briefs, paid automatically in USDC on Base via x402."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Croomee" }]
+keywords = ["langchain", "x402", "usdc", "base", "ai-agents", "crypto", "market-data", "polymarket", "news"]
+dependencies = [
+  "langchain-core>=0.3,<2",
+  "x402[evm,httpx]>=2.0",
+  "httpx>=0.27",
+  "eth-account>=0.13",
+]
+
+[project.urls]
+Homepage = "https://github.com/Croomee/x402-markettwits-news/tree/main/integrations/langchain/python"
+Repository = "https://github.com/Croomee/x402-markettwits-news"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/x402_markettwits_langchain"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/x402_markettwits_langchain/openapi.snapshot.json" = "x402_markettwits_langchain/openapi.snapshot.json"
