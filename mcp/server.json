@@ -9,7 +9,7 @@
     "subfolder": "mcp"
   },
   "websiteUrl": "https://x402-markettwits-news.onrender.com/openapi.json",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "packages": [
     {
       "registryType": "npm",
@@ -44,6 +44,12 @@
           "default": "https://x402-markettwits-news.onrender.com"
         }
       ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://x402-markettwits-news.onrender.com/mcp"
     }
   ]
 }
