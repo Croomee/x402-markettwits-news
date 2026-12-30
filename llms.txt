@@ -62,3 +62,14 @@ Remote MCP (Streamable HTTP, JSON-RPC 2.0): https://x402-markettwits-news.onrend
 - GET /news/alerts/check?q=oil&since=<next_since> and GET /news/alerts/new?q=oil&since=<next_since> — optional since cursor (item id or ISO time). Response includes next_since.
 - GET /news/since?id=<next_id> — incremental feed cursor.
 - GET /alerts/fx?code=USD&min=75&max=95 — CBR publishes one official rate per day.
+
+## Recipes
+- Agent recipes (free): https://x402-markettwits-news.onrender.com/recipes — workflows with routes, call frequency, cost estimates and code examples. Monthly costs assume 30 days; API costs only.
+- Morning market brief agent: $0.023/day, $0.69/month
+- Crypto trading-bot pre-trade check: up to $0.061/day, up to $1.83/month
+- News alert watcher: $0.048/day, $1.44/month
+- Polymarket and macro event monitor: $0.054/day, $1.62/month
+- Russian-market daily digest: $0.014/day, $0.42/month
+- Web research agent: up to $0.05/day, up to $1.50/month
+- Portfolio quote snapshot: $0.054/day, $1.62/month
+- Stock watchlist and SEC filings monitor: $0.036/day, $1.08/month

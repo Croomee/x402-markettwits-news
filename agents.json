@@ -368,6 +368,11 @@
   ],
   "x402scan": "https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d",
   "repository": "https://github.com/Croomee/x402-markettwits-news",
+  "recipes": {
+    "url": "https://x402-markettwits-news.onrender.com/recipes",
+    "github": "https://github.com/Croomee/x402-markettwits-news/blob/main/docs/recipes.md",
+    "description": "Free guide to agent workflows with routes, call frequency, estimated costs and code examples."
+  },
   "free_endpoints": [
     {
       "method": "GET",
@@ -388,6 +393,11 @@
       "method": "GET",
       "path": "/stats",
       "description": "Aggregates of settled paid calls (counts, USDC, per route, unique payer count; no payer addresses)"
+    },
+    {
+      "method": "GET",
+      "path": "/recipes",
+      "description": "Agent recipes with workflows, estimated costs and code examples (text/markdown)"
     },
     {
       "method": "GET",

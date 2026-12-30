@@ -3,6 +3,21 @@
 x402-paid HTTP API for AI agents: web search, web page text extraction, crypto prices, funding, whales, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, and English translations of MarketTwits (t.me/markettwits) market news. Bonus specialty: Russian market data (Bank of Russia, MOEX, Rosstat) and public Telegram channels.
 Built with Express and the official x402 v2 packages (`@x402/express`, `@x402/core`, `@x402/evm`).
 
+## Recipes
+
+Ready-made agent workflows with exact routes, call frequency, cost estimates and code examples are in [docs/recipes.md](docs/recipes.md) (also free at [GET /recipes](https://x402-markettwits-news.onrender.com/recipes)). Costs cover API calls only; a month is 30 days.
+
+| Recipe | Daily cost | 30-day cost |
+| --- | ---: | ---: |
+| [Morning market brief agent](docs/recipes.md#1-morning-market-brief-agent) | $0.023 | $0.69 |
+| [Crypto trading-bot pre-trade check](docs/recipes.md#2-crypto-trading-bot-pre-trade-check) | up to $0.061 | up to $1.83 |
+| [News alert watcher](docs/recipes.md#3-news-alert-watcher) | $0.048 | $1.44 |
+| [Polymarket and macro event monitor](docs/recipes.md#4-polymarket-and-macro-event-monitor) | $0.054 | $1.62 |
+| [Russian-market daily digest](docs/recipes.md#5-russian-market-daily-digest) | $0.014 | $0.42 |
+| [Web research agent](docs/recipes.md#6-web-research-agent) | up to $0.05 | up to $1.50 |
+| [Portfolio quote snapshot](docs/recipes.md#7-portfolio-quote-snapshot) | $0.054 | $1.62 |
+| [Stock watchlist and SEC filings monitor](docs/recipes.md#8-stock-watchlist-and-sec-filings-monitor) | $0.036 | $1.08 |
+
 ## Endpoints
 | Route | Access | Notes |
 |---|---|---|

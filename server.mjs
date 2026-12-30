@@ -2311,6 +2311,17 @@ app.get('/llms.txt', async (req, res) => {
   }
 });
 
+app.get('/recipes', async (req, res) => {
+  try {
+    const filePath = path.join(__dirname, 'docs', 'recipes.md');
+    const data = await readFile(filePath, 'utf8');
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.send(data);
+  } catch (err) {
+    res.status(404).send('recipes not found');
+  }
+});
+
 app.get('/.well-known/x402apis.txt', (req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.send('36U9CD5LHEGwwi26BfMnBG06sV8bjl8l');
