@@ -190,7 +190,7 @@ test("free previews, stats and new routes over HTTP (paid mode, mock facilitator
 
   const spec = await (await fetch(base + "/openapi.json")).json();
   const paid = Object.values(spec.paths).filter((v) => v.get?.["x-payment-info"]).length;
-  assert.equal(paid, 52);
+  assert.equal(paid, 57);
   assert.ok(spec.paths["/stats"] && !spec.paths["/stats"].get["x-payment-info"]);
   assert.ok(spec.paths["/preview"] && !spec.paths["/preview"].get["x-payment-info"]);
   for (const h of ["/product/info", "/product/compare", "/product/monitor", "/alerts/price"]) assert.equal(spec.paths[h], undefined, h);

@@ -59,7 +59,7 @@ test("recipes are free in paid mode and document current prices", async (t) => {
 
   const usd = (s) => Math.round(Number(s.replace(/[^0-9.]/g, "")) * 1e6);
   const sections = doc.split(/^## /m).filter((s) => /^\d+\. /.test(s));
-  assert.ok(sections.length >= 6 && sections.length <= 8);
+  assert.ok(sections.length >= 6 && sections.length <= 10);
   const summary = doc.split("\n").filter((l) => /^\| \[\d+\./.test(l)).map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
   assert.equal(summary.length, sections.length);
 

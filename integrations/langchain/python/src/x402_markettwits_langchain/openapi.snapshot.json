@@ -2568,6 +2568,229 @@
           ]
         }
       }
+    },
+    "/premium/token-report": {
+      "get": {
+        "operationId": "getPremiumTokenReport",
+        "summary": "Premium deep token report ($0.10)",
+        "description": "Deep token research report in one call: spot price, DEX liquidity, whale flows, perp funding, OKX derivatives, crypto sentiment, MarketTwits news mentions, risk flags and a heuristic summary (not financial advice). Use this when you need a complete token research report with risk flags in one call.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "description": "Token symbol (BTC, ETH, SOL, PEPE) or ERC-20 contract address (0x...)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chain",
+            "required": false,
+            "description": "Optional DexScreener chain id (e.g. ethereum, base, solana)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.10"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "100000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/premium/company-report": {
+      "get": {
+        "operationId": "getPremiumCompanyReport",
+        "summary": "Premium US company report ($0.10)",
+        "description": "Deep US equity report in one call: live quote, 3-month return/volatility/drawdown stats, recent SEC EDGAR filings, related MarketTwits news, prediction markets, risk flags and a heuristic summary. Use this when you need a US company report with 3-month risk stats and SEC filings.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "required": true,
+            "description": "US stock ticker symbol (e.g. AAPL, NVDA, MSFT)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.10"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "100000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/premium/news-signals": {
+      "get": {
+        "operationId": "getPremiumNewsSignals",
+        "summary": "Premium MarketTwits heuristic news signals ($0.05)",
+        "description": "Unique MarketTwits per-asset/topic heuristic signals: importance, sentiment, mention momentum vs previous window, data surprises, bullish/bearish/neutral bias score and evidence items (not financial advice). Use this when you want heuristic MarketTwits asset signals with momentum and evidence.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "Lookback window in hours (1-168, default 24)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          },
+          {
+            "name": "assets",
+            "required": false,
+            "description": "Optional comma-separated assets/topics (max 10, e.g. BTC,ETH,OIL,FED). Defaults to core macro/crypto watchlist.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.05"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "50000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/premium/macro-weekly": {
+      "get": {
+        "operationId": "getPremiumMacroWeekly",
+        "summary": "Premium 7-day macro report ($0.10)",
+        "description": "7-day macro intelligence report: MarketTwits central banks, data surprises, energy and geopolitics digest, Fed and recession prediction markets, CBR FX and key rate, and crypto sentiment. Use this when you need a 7-day macro, central bank, energy and prediction-market report.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "description": "Lookback window in days (1-14, default 7)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 14,
+              "default": 7
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.10"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "100000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/premium/russia-report": {
+      "get": {
+        "operationId": "getPremiumRussiaReport",
+        "summary": "Premium Russian market & Telegram report ($0.08)",
+        "description": "Specialty Russian market report: Bank of Russia FX and key rate, MOEX indices and top movers, Rosstat fuel prices, translated MarketTwits Russia news and public Telegram market channel highlights. Use this when you need a complete Russian-market report with CBR, MOEX, Rosstat and Telegram.",
+        "tags": [
+          "news"
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "required": false,
+            "description": "News lookback window in hours (1-168, default 24)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168,
+              "default": 24
+            }
+          },
+          {
+            "name": "channels",
+            "required": false,
+            "description": "Optional 1-5 comma-separated public Telegram market channels (default: markettwits,cbrstocks,bitkogan)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.08"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "80000"
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

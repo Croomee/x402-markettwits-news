@@ -49,13 +49,13 @@ async function connect(env, api) {
   return { client, call, tools, address, specSource };
 }
 
-test("snapshot -> 52 tools with prices, unique names, required params", () => {
+test("snapshot -> 57 tools with prices, unique names, required params", () => {
   const tools = specToTools(bundledSpec());
-  assert.equal(tools.length, 52);
-  assert.equal(new Set(tools.map((t) => t.name)).size, 52);
+  assert.equal(tools.length, 57);
+  assert.equal(new Set(tools.map((t) => t.name)).size, 57);
   for (const t of tools) {
     assert.match(t.name, /^[a-z][a-z0-9_]{2,63}$/);
-    assert.ok(t.price_usd > 0 && t.price_usd <= 0.02, t.name);
+    assert.ok(t.price_usd > 0 && t.price_usd <= 0.15, t.name);
     assert.ok(t.description.includes(`$${t.price_usd} USDC`), t.name);
   }
   const byPath = Object.fromEntries(tools.map((t) => [t.path, t]));
@@ -87,17 +87,17 @@ test("config: key validation never echoes the key; cap default 0.02", () => {
   assert.equal(readPrivateKey({ X402_PRIVATE_KEY: k.slice(2) }).key, k, "0x prefix optional");
 });
 
-test("tools/list over MCP: 52 tools, live spec preferred, bundled fallback", async () => {
+test("tools/list over MCP: 57 tools, live spec preferred, bundled fallback", async () => {
   const live = await connect({}, mockApi());
   const { tools } = await live.client.listTools();
-  assert.equal(tools.length, 52);
+  assert.equal(tools.length, 57);
   assert.equal(live.specSource, "live");
   const quote = tools.find((t) => t.name === "get_moex_quote");
   assert.deepEqual(quote.inputSchema.required, ["ticker"]);
   assert.equal(quote.annotations.readOnlyHint, true);
   const down = await connect({}, { fetchImpl: async () => { throw new Error("offline"); } });
   assert.equal(down.specSource, "bundled");
-  assert.equal((await down.client.listTools()).tools.length, 52);
+  assert.equal((await down.client.listTools()).tools.length, 57);
 });
 
 test("no key: clear payment_required error with the price, nothing signed", async () => {

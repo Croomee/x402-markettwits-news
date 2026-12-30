@@ -1,6 +1,6 @@
 # x402-markettwits-news
 
-x402-paid HTTP API for AI agents: web search, web page text extraction, crypto prices, funding, whales, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, and English translations of MarketTwits (t.me/markettwits) market news. Bonus specialty: Russian market data (Bank of Russia, MOEX, Rosstat) and public Telegram channels.
+x402-paid market intelligence API for AI agents (57 paid endpoints, USDC on Base). **Unique data you rarely find elsewhere:** real-time English translations of MarketTwits (`t.me/markettwits`) Russian-language market news, Russian market feeds (Bank of Russia CBR FX & key rate, Moscow Exchange MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and **5 premium research reports** (`/premium/token-report`, `/premium/company-report`, `/premium/news-signals`, `/premium/macro-weekly`, `/premium/russia-report`). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.
 Built with Express and the official x402 v2 packages (`@x402/express`, `@x402/core`, `@x402/evm`).
 
 ## Recipes
@@ -17,12 +17,20 @@ Ready-made agent workflows with exact routes, call frequency, cost estimates and
 | [Web research agent](docs/recipes.md#6-web-research-agent) | up to $0.05 | up to $1.50 |
 | [Portfolio quote snapshot](docs/recipes.md#7-portfolio-quote-snapshot) | $0.054 | $1.62 |
 | [Stock watchlist and SEC filings monitor](docs/recipes.md#8-stock-watchlist-and-sec-filings-monitor) | $0.036 | $1.08 |
+| [Premium token due-diligence & news-signal desk](docs/recipes.md#9-premium-token-due-diligence--news-signal-desk) | $0.15 | $4.50 |
+| [Russian-market & macro intelligence desk](docs/recipes.md#10-russian-market--macro-intelligence-desk) | $0.18 | $5.40 |
 
 ## Endpoints
 | Route | Access | Notes |
 |---|---|---|
 | `GET /health` | free | mode, network, facilitator (`cdp`/`x402.org`/`custom`), price, item count, newest id, ingest on/off |
 | `GET /news/sample` | free | newest item, text truncated to 80 chars (discovery) |
+| `GET /stats` | free | settled paid-call aggregates & 402 payment funnel (challenges, attempts, settled, failed, conversion); no payer addresses or IPs |
+| `GET /premium/token-report?token=ETH` | **x402: $0.10 USDC** | deep token report: price, DEX liquidity, whales, funding, derivatives, sentiment, MarketTwits mentions, risk flags & heuristic summary |
+| `GET /premium/company-report?ticker=AAPL` | **x402: $0.10 USDC** | deep US equity report: quote, 3-month return/volatility/drawdown stats, SEC EDGAR filings, MarketTwits news, prediction markets & risk flags |
+| `GET /premium/news-signals?hours=24&assets=BTC,ETH` | **x402: $0.05 USDC** | unique MarketTwits per-asset heuristic signals: sentiment, importance, momentum vs previous window, data surprises & evidence |
+| `GET /premium/macro-weekly?days=7` | **x402: $0.10 USDC** | 7-day macro report: MarketTwits central banks/energy/geopolitics digest, data surprises, Fed & recession prediction markets, CBR FX/key rate, crypto sentiment |
+| `GET /premium/russia-report?hours=24` | **x402: $0.08 USDC** | specialty Russian market report: CBR FX & key rate, MOEX indices & movers, Rosstat fuel, translated MarketTwits RU news & public Telegram channel highlights |
 | `GET /news/latest?limit=N` | **x402: $0.0015 USDC** | newest first, default 20, max 50 |
 | `GET /news/important?limit=N` | **x402: $0.0015 USDC** | only `importance=high`, newest first |
 | `GET /news/search?q=WORDS&limit=N` | **x402: $0.0015 USDC** | case-insensitive, all words must match, `#tag` = `tag`; `q` 1-100 chars. Invalid `q` → 400 before payment (missing `q` without a payment → 402 so discovery probes work); no match → 200 `items: []` |

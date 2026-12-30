@@ -16,6 +16,8 @@ Use a dedicated hot wallet with a small USDC balance, separate from the service'
 | [6. Web research agent](#6-web-research-agent) | up to 10 | up to $0.05 | up to $1.50 |
 | [7. Portfolio quote snapshot](#7-portfolio-quote-snapshot) | 9 | $0.054 | $1.62 |
 | [8. Stock watchlist and SEC filings monitor](#8-stock-watchlist-and-sec-filings-monitor) | 6 | $0.036 | $1.08 |
+| [9. Premium token due-diligence & news-signal desk](#9-premium-token-due-diligence--news-signal-desk) | 2 | $0.15 | $4.50 |
+| [10. Russian-market & macro intelligence desk](#10-russian-market--macro-intelligence-desk) | 2 | $0.18 | $5.40 |
 
 Each recipe links to a free preview. A preview is a small sample marked `"preview": true` (the last successful paid response or a stored example); it is not live data.
 
@@ -366,4 +368,50 @@ export async function checkFilings() {
     fs.writeFileSync(file, JSON.stringify([...seen]));
   }
 }
+```
+
+## 9. Premium token due-diligence & news-signal desk
+
+**Goal:** Run a daily MarketTwits heuristic news-signal scan across major macro/crypto assets, then pull a deep token report with risk flags on the most active token.
+
+| Route | Price per call | Calls per day | Schedule |
+| --- | ---: | ---: | --- |
+| `GET /premium/news-signals?hours=24&assets=BTC,ETH,SOL,OIL,FED` | $0.05 | 1 | Once each morning |
+| `GET /premium/token-report?token=ETH` | $0.10 | 1 | Once each morning for the top-momentum token |
+
+**Cost:** $0.05 + $0.10 = **$0.15/day**; $0.15 × 30 = **$4.50/month**.
+
+**Free preview:** [GET /preview?path=/premium/token-report](https://x402-markettwits-news.onrender.com/preview?path=/premium/token-report)
+
+```js
+import { get } from "./client.mjs";
+
+const signals = await get("/premium/news-signals", { hours: 24, assets: "BTC,ETH,SOL,OIL,FED" });
+const topCrypto = signals.signals.find((s) => ["BTC", "ETH", "SOL"].includes(s.asset)) || { asset: "ETH" };
+const report = await get("/premium/token-report", { token: topCrypto.asset });
+console.log(report.summary.headline, report.risk_flags);
+```
+
+## 10. Russian-market & macro intelligence desk
+
+**Goal:** Pull a complete daily Russian-market + Telegram intelligence report alongside a rolling 7-day global macro report.
+
+| Route | Price per call | Calls per day | Schedule |
+| --- | ---: | ---: | --- |
+| `GET /premium/russia-report?hours=24` | $0.08 | 1 | Once each morning after MOEX open |
+| `GET /premium/macro-weekly?days=7` | $0.10 | 1 | Once each morning for a rolling 7-day macro view |
+
+**Cost:** $0.08 + $0.10 = **$0.18/day**; $0.18 × 30 = **$5.40/month**.
+
+**Free preview:** [GET /preview?path=/premium/russia-report](https://x402-markettwits-news.onrender.com/preview?path=/premium/russia-report)
+
+```js
+import { get } from "./client.mjs";
+
+const [ru, macro] = await Promise.all([
+  get("/premium/russia-report", { hours: 24 }),
+  get("/premium/macro-weekly", { days: 7 }),
+]);
+console.log(ru.summary.headline);
+console.log(macro.summary.headline);
 ```

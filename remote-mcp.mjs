@@ -16,8 +16,9 @@ export const DEFAULT_PROTOCOL_VERSION = "2025-03-26";
 const NPX = "npx -y x402-markettwits-mcp";
 
 export const MCP_INSTRUCTIONS =
-  "Pay-per-call market & web data tools (web search, page text, crypto, prediction markets, US stocks, SEC filings, " +
-  "crypto/stock/macro/prediction-market/DeFi briefs, MarketTwits news, CBR/MOEX data). Each tools/call is paid per call in USDC on Base via x402: " +
+  "Pay-per-call market intelligence tools for AI agents. Unique data: real-time English translations of MarketTwits Russian-language market news, " +
+  "Russian market feeds (Bank of Russia CBR, MOEX, Rosstat), public Telegram market channel search, and premium research reports " +
+  "(/premium/token-report, /premium/company-report, /premium/news-signals, /premium/macro-weekly, /premium/russia-report), plus crypto, stocks, SEC filings, prediction markets and web extraction. Each tools/call is paid per call in USDC on Base via x402: " +
   "send the signed payment in the PAYMENT-SIGNATURE HTTP header of the POST /mcp request. Without payment the tool result is " +
   "an error (isError: true) containing the x402 paymentRequired challenge with price and payTo. The stdio client " + NPX + " pays automatically.";
 

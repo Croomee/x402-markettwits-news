@@ -1,6 +1,6 @@
 {
   "name": "x402 Market & Web Data API",
-  "description": "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news (English), AI text tools and weather. Specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channels. Pay per request in USDC on Base via x402.",
+  "description": "Pay-per-call market intelligence API for AI agents. Unique data: real-time English translations of MarketTwits Russian-language market news, Russian market feeds (Bank of Russia CBR FX & key rate, MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and 5 premium research reports (/premium/token-report, /premium/company-report, /premium/news-signals, /premium/macro-weekly, /premium/russia-report). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather. Pay per request in USDC on Base via x402.",
   "url": "https://x402-markettwits-news.onrender.com",
   "openapi": "https://x402-markettwits-news.onrender.com/openapi.json",
   "mcp": {
@@ -18,7 +18,7 @@
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
     "range_usd": "0.001-0.015"
   },
-  "paid_endpoints": 52,
+  "paid_endpoints": 57,
   "endpoints": [
     {
       "method": "GET",
@@ -331,6 +331,36 @@
       "path": "/ru/brief",
       "price_usd": "0.008",
       "description": "Russian market brief: CBR key rate and FX, MOEX indices and movers, Rosstat fuel, translated MarketTwits Russia news"
+    },
+    {
+      "method": "GET",
+      "path": "/premium/token-report",
+      "price_usd": "0.10",
+      "description": "Premium deep token report: price, DEX liquidity, whales, funding, derivatives, sentiment, MarketTwits mentions, risk flags and heuristic summary"
+    },
+    {
+      "method": "GET",
+      "path": "/premium/company-report",
+      "price_usd": "0.10",
+      "description": "Premium US company report: quote, 3-month return/volatility/drawdown stats, SEC filings, MarketTwits news, prediction markets and risk flags"
+    },
+    {
+      "method": "GET",
+      "path": "/premium/news-signals",
+      "price_usd": "0.05",
+      "description": "Unique MarketTwits per-asset heuristic news signals with momentum vs previous window, sentiment, data surprises and evidence"
+    },
+    {
+      "method": "GET",
+      "path": "/premium/macro-weekly",
+      "price_usd": "0.10",
+      "description": "Premium 7-day macro report: MarketTwits central banks/energy/geopolitics digest, data surprises, Fed/recession prediction markets, CBR FX/key rate and crypto sentiment"
+    },
+    {
+      "method": "GET",
+      "path": "/premium/russia-report",
+      "price_usd": "0.08",
+      "description": "Premium Russian market report: CBR FX and key rate, MOEX indices and movers, Rosstat fuel, MarketTwits RU news and public Telegram channel highlights"
     }
   ],
   "tags": [

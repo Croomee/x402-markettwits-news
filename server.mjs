@@ -41,7 +41,14 @@ import { createTtlCache, withResponseCache, CACHE_TTL_MS } from "./cache.mjs";
 import { handleRpc, discoveryCard, specToRemoteTools } from "./remote-mcp.mjs";
 import { marketBriefInputError, marketBrief, tokenDueDiligenceInputError, tokenDueDiligence, ruBriefInputError, ruBrief } from "./briefs.mjs";
 import { parseSymbols, cryptoPrices, stockQuotes } from "./batches.mjs";
-import { createPaidAnalytics, settledRecordFrom } from "./paid-analytics.mjs";
+import { createPaidAnalytics, settledRecordFrom, routeFromHookCtx } from "./paid-analytics.mjs";
+import {
+  tokenReportInputError, premiumTokenReport,
+  companyReportInputError, premiumCompanyReport,
+  newsSignalsInputError, premiumNewsSignals,
+  macroWeeklyInputError, premiumMacroWeekly,
+  russiaReportInputError, premiumRussiaReport,
+} from "./premium.mjs";
 import { createPreviewStore, createRateLimiter, buildPreview, isPreviewRequest } from "./preview.mjs";
 
 
@@ -1279,6 +1286,95 @@ const PAID_ROUTES = [
       news: { hours: 24, count: 3, items: [{ id: 389900, importance: "high", text_en: "Bank of Russia keeps key rate unchanged" }] },
       sources_ok: ["keyRate", "fx", "moexIndex", "moexMovers", "fuel", "news"], partial: false, errors: {} },
     extraResponses: { 502: { description: "Fewer than 2 Russian-market sources answered. The x402 payment is not settled." } } },
+  { path: "/premium/token-report", price: "$0.10", operationId: "getPremiumTokenReport", summary: "Premium deep token report ($0.10)", tag: "premium",
+    description: "Deep token research report in one call: spot price, DEX liquidity, whale flows, perp funding, OKX derivatives, crypto sentiment, MarketTwits news mentions, risk flags and a heuristic summary (not financial advice).",
+    params: {
+      token: { type: "string", description: "Token symbol (BTC, ETH, SOL, PEPE) or ERC-20 contract address (0x...)" },
+      chain: { type: "string", description: "Optional DexScreener chain id (e.g. ethereum, base, solana)" },
+    }, required: ["token"], example: { token: "ETH" },
+    badRequestText: "Missing/invalid token or chain. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "token", "summary", "risk_flags", "due_diligence", "derivatives_and_funding", "whales", "sentiment", "news", "sources_ok", "partial", "errors"],
+      properties: { fetchedAt: { type: "string" }, token: { type: "string" }, symbol: { type: ["string", "null"] }, chain: { type: ["string", "null"] },
+        summary: { type: "object" }, risk_flags: { type: "array", items: { type: "object" } }, due_diligence: { type: "object" },
+        derivatives_and_funding: { type: "object" }, whales: { type: ["object", "null"] }, sentiment: { type: ["object", "null"] },
+        news: { type: "object" }, source_status: { type: "object" }, sources_ok: { type: "array", items: { type: "string" } }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Deep token report (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-30T10:00:00Z", token: "ETH", symbol: "ETH", chain: null,
+      summary: { heuristic: true, disclaimer: "Deterministic heuristic analysis from live public data feeds; not financial advice.", headline: "ETH: neutral heuristic bias, low risk (0 flags), 6/6 upstream feeds ok.", bias: "neutral", bias_score: 0.08, risk_level: "low", key_metrics: { price_usd: 3420, change_24h_pct: 1.4, funding_rate_pct: 0.01, dex_liquidity_usd_top_pairs: 125000000, news_mentions: 3, news_sentiment: "bullish" } },
+      risk_flags: [], due_diligence: { price: { symbol: "ETH", price: 3420 }, dex_liquidity_usd_top_pairs: 125000000 }, derivatives_and_funding: { funding: { funding_rate_pct: 0.01 }, derivatives: { open_interest: { usd: 6200000000 } } },
+      whales: { count: 10 }, sentiment: { fear_greed: { value: 58 } }, news: { count: 3, sentiment: { label: "bullish", score: 0.5 }, items: [] },
+      sources_ok: ["price", "dex", "whales", "funding", "derivatives", "sentiment"], partial: false, errors: {} },
+    extraResponses: { 502: { description: "Too few token sources answered. The x402 payment is not settled." } } },
+  { path: "/premium/company-report", price: "$0.10", operationId: "getPremiumCompanyReport", summary: "Premium US company report ($0.10)", tag: "premium",
+    description: "Deep US equity report in one call: live quote, 3-month return/volatility/drawdown stats, recent SEC EDGAR filings, related MarketTwits news, prediction markets, risk flags and a heuristic summary.",
+    params: { ticker: { type: "string", description: "US stock ticker symbol (e.g. AAPL, NVDA, MSFT)" } }, required: ["ticker"], example: { ticker: "AAPL" },
+    badRequestText: "Missing or invalid ticker. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "ticker", "company", "summary", "risk_flags", "quote", "history_stats", "sec_filings", "prediction_markets", "news", "sources_ok", "partial", "errors"],
+      properties: { fetchedAt: { type: "string" }, ticker: { type: "string" }, company: { type: "string" }, summary: { type: "object" },
+        risk_flags: { type: "array", items: { type: "object" } }, quote: { type: ["object", "null"] }, history_stats: { type: ["object", "null"] },
+        sec_filings: { type: ["object", "null"] }, prediction_markets: { type: ["object", "null"] }, news: { type: "object" },
+        source_status: { type: "object" }, sources_ok: { type: "array", items: { type: "string" } }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Deep company report (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-30T10:00:00Z", ticker: "AAPL", company: "Apple Inc.",
+      summary: { heuristic: true, disclaimer: "Deterministic heuristic analysis from live public data feeds; not financial advice.", headline: "Apple Inc. (AAPL): low risk (0 flags), 4/4 upstream feeds ok.", risk_level: "low", key_metrics: { price: 248.5, currency: "USD", change_pct: 0.9, period_return_3m_pct: 8.4, annualized_volatility_pct: 21.3, max_drawdown_3m_pct: -6.2, sec_filings_returned: 10, news_mentions: 2 } },
+      risk_flags: [], quote: { symbol: "AAPL", price: 248.5, change_pct: 0.9 }, history_stats: { range: "3mo", candles_count: 63, period_return_3m_pct: 8.4, annualized_volatility_pct: 21.3, max_drawdown_pct: -6.2 },
+      sec_filings: { count: 10, filings: [{ form: "10-Q", filing_date: "2026-11-01" }] }, prediction_markets: { count: 1, events: [] }, news: { count: 2, items: [] },
+      sources_ok: ["quote", "history", "secFilings", "predictionMarkets"], partial: false, errors: {} },
+    extraResponses: { 502: { description: "Fewer than 2 company data sources answered. The x402 payment is not settled." } } },
+  { path: "/premium/news-signals", price: "$0.05", operationId: "getPremiumNewsSignals", summary: "Premium MarketTwits heuristic news signals ($0.05)", tag: "premium",
+    description: "Unique MarketTwits per-asset/topic heuristic signals: importance, sentiment, mention momentum vs previous window, data surprises, bullish/bearish/neutral bias score and evidence items (not financial advice).",
+    params: {
+      hours: { type: "integer", minimum: 1, maximum: 168, default: 24, description: "Lookback window in hours (1-168, default 24)" },
+      assets: { type: "string", description: "Optional comma-separated assets/topics (max 10, e.g. BTC,ETH,OIL,FED). Defaults to core macro/crypto watchlist." },
+    }, required: [], example: { hours: "24", assets: "BTC,ETH,OIL,FED" },
+    badRequestText: "Invalid hours (1-168) or assets list. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "source", "heuristic", "disclaimer", "hours", "window", "signals", "market_pulse"],
+      properties: { fetchedAt: { type: "string" }, source: { type: "string" }, heuristic: { type: "boolean" }, disclaimer: { type: "string" },
+        hours: { type: "integer" }, window: { type: "object" }, signals: { type: "array", items: { type: "object" } }, market_pulse: { type: "object" } } },
+    ok200: "Per-asset heuristic MarketTwits news signals with evidence",
+    outputExample: { fetchedAt: "2026-12-30T10:00:00Z", source: "MarketTwits (t.me/markettwits), real-time English translations", heuristic: true,
+      disclaimer: "Deterministic heuristic analysis from live public data feeds; not financial advice.", hours: 24,
+      window: { current_items: 62, previous_items: 54, high_importance_items: 14 },
+      signals: [{ asset: "BTC", bias: "bullish", bias_score: 0.42, confidence: "high", mentions: 6, prev_window_mentions: 3, momentum_ratio: 2.0, high_importance_count: 2, sentiment: { score: 0.67, label: "bullish" }, data_surprises_count: 0, evidence: [{ id: 390100, importance: "high", text_en: "BTC rallies above key resistance on ETF inflows" }] }],
+      market_pulse: { top_topics: ["fed", "btc", "oil"], trending_topics: [], data_surprises_count: 2, data_surprises_sample: [], price_movers: { count: 4 } } },
+    extraResponses: { 502: { description: "MarketTwits news store is empty. The x402 payment is not settled." } } },
+  { path: "/premium/macro-weekly", price: "$0.10", operationId: "getPremiumMacroWeekly", summary: "Premium 7-day macro report ($0.10)", tag: "premium",
+    description: "7-day macro intelligence report: MarketTwits central banks, data surprises, energy and geopolitics digest, Fed and recession prediction markets, CBR FX and key rate, and crypto sentiment.",
+    params: { days: { type: "integer", minimum: 1, maximum: 14, default: 7, description: "Lookback window in days (1-14, default 7)" } }, required: [], example: { days: "7" },
+    badRequestText: "Invalid days (must be 1-14). Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "days", "hours", "summary", "risk_flags", "markettwits_macro", "prediction_markets", "cbr", "crypto_sentiment", "sources_ok", "partial", "errors"],
+      properties: { fetchedAt: { type: "string" }, days: { type: "integer" }, hours: { type: "integer" }, summary: { type: "object" },
+        risk_flags: { type: "array", items: { type: "object" } }, markettwits_macro: { type: "object" }, prediction_markets: { type: "object" },
+        cbr: { type: "object" }, crypto_sentiment: { type: ["object", "null"] }, source_status: { type: "object" },
+        sources_ok: { type: "array", items: { type: "string" } }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "7-day macro report (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-30T10:00:00Z", days: 7, hours: 168,
+      summary: { heuristic: true, disclaimer: "Deterministic heuristic analysis from live public data feeds; not financial advice.", headline: "7-day macro report: 240 MarketTwits items analyzed, 6 data surprises, 5/5 external feeds ok.", risk_level: "low", key_metrics: { days: 7, cbr_key_rate_pct: 16, usd_rub: 82.1, crypto_fear_greed: 55, fed_markets_count: 6, recession_markets_count: 5, data_surprises_count: 6 } },
+      risk_flags: [], markettwits_macro: { sections: { central_banks: { count: 8 }, macro: { count: 12 }, energy: { count: 6 }, geopolitics: { count: 7 } }, data_surprises: { count: 6 } },
+      prediction_markets: { fed: { count: 6, events: [] }, recession: { count: 5, events: [] } }, cbr: { key_rate: { rate: 16 }, fx: { base: "RUB", rates: [{ code: "USD", rate: 82.1 }] } }, crypto_sentiment: { fear_greed: { value: 55 } },
+      sources_ok: ["fed_markets", "recession_markets", "cbr_fx", "cbr_key_rate", "crypto_sentiment"], partial: false, errors: {} },
+    extraResponses: { 502: { description: "Fewer than 2 macro upstream sources answered. The x402 payment is not settled." } } },
+  { path: "/premium/russia-report", price: "$0.08", operationId: "getPremiumRussiaReport", summary: "Premium Russian market & Telegram report ($0.08)", tag: "premium",
+    description: "Specialty Russian market report: Bank of Russia FX and key rate, MOEX indices and top movers, Rosstat fuel prices, translated MarketTwits Russia news and public Telegram market channel highlights.",
+    params: {
+      hours: { type: "integer", minimum: 1, maximum: 168, default: 24, description: "News lookback window in hours (1-168, default 24)" },
+      channels: { type: "string", description: "Optional 1-5 comma-separated public Telegram market channels (default: markettwits,cbrstocks,bitkogan)" },
+    }, required: [], example: { hours: "24" },
+    badRequestText: "Invalid hours (1-168) or channels list. Returned before payment.",
+    outputSchema: { type: "object", required: ["fetchedAt", "hours", "summary", "risk_flags", "key_rate", "fx", "moex_index", "moex_movers", "fuel", "news", "telegram", "sources_ok", "partial", "errors"],
+      properties: { fetchedAt: { type: "string" }, hours: { type: "integer" }, summary: { type: "object" }, risk_flags: { type: "array", items: { type: "object" } },
+        key_rate: { type: ["object", "null"] }, fx: { type: ["object", "null"] }, moex_index: { type: ["object", "null"] }, moex_movers: { type: ["object", "null"] },
+        fuel: { type: ["object", "null"] }, news: { type: "object" }, telegram: { type: ["object", "null"] }, sources: { type: "object" },
+        source_status: { type: "object" }, sources_ok: { type: "array", items: { type: "string" } }, partial: { type: "boolean" }, errors: { type: "object" } } },
+    ok200: "Russian market & Telegram report (failed parts are null and listed in errors)",
+    outputExample: { fetchedAt: "2026-12-30T10:00:00Z", hours: 24,
+      summary: { heuristic: true, disclaimer: "Deterministic heuristic analysis from live public data feeds; not financial advice.", headline: "Russia market report: CBR key rate 16%, USD/RUB 82.1, IMOEX 2750.1, 6/6 upstream feeds ok.", risk_level: "low", key_metrics: { key_rate_pct: 16, usd_rub: 82.1, imoex_value: 2750.1, imoex_pct: 0.8, ru_news_count: 5, telegram_highlights_count: 9 } },
+      risk_flags: [], key_rate: { rate: 16 }, fx: { base: "RUB", rates: [{ code: "USD", rate: 82.1 }, { code: "EUR", rate: 92.4 }, { code: "CNY", rate: 11.4 }] },
+      moex_index: { items: [{ code: "IMOEX", value: 2750.1, pct: 0.8 }] }, moex_movers: { gainers: [{ ticker: "SBER", pct: 1.9 }], losers: [{ ticker: "GAZP", pct: -1.1 }] },
+      fuel: { unit: "RUB per litre", prices: [{ fuel: "ai92", price: 60.2 }] }, news: { hours: 24, count: 5, items: [] },
+      telegram: { channels_ok: ["markettwits", "cbrstocks", "bitkogan"], count: 9, highlights: [{ channel: "markettwits", id: 390100, text: "IMOEX opens higher led by financials" }] },
+      sources_ok: ["key_rate", "fx", "moex_index", "moex_movers", "fuel", "telegram", "news"], partial: false, errors: {} },
+    extraResponses: { 502: { description: "Fewer than 2 Russian-market sources answered. The x402 payment is not settled." } } },
 ];
 const LIST_OUTPUT_SCHEMA_EARLY = { type: "object", required: ["count", "items"], properties: { count: { type: "integer" }, items: { type: "array", items: NEWS_ITEM_SCHEMA } } };
 for (const r of PAID_ROUTES) {
@@ -1316,6 +1412,11 @@ const USE_WHEN = {
   "/token/due-diligence": "Use this when screening a token before trading or listing it.",
   "/alerts/news": "Use this when running a keyword alert loop with a cursor.",
   "/news/since": "Use this when polling incrementally without duplicates.",
+  "/premium/token-report": "Use this when you need a complete token research report with risk flags in one call.",
+  "/premium/company-report": "Use this when you need a US company report with 3-month risk stats and SEC filings.",
+  "/premium/news-signals": "Use this when you want heuristic MarketTwits asset signals with momentum and evidence.",
+  "/premium/macro-weekly": "Use this when you need a 7-day macro, central bank, energy and prediction-market report.",
+  "/premium/russia-report": "Use this when you need a complete Russian-market report with CBR, MOEX, Rosstat and Telegram.",
 };
 for (const r of PAID_ROUTES) {
   const hint = USE_WHEN[r.path] || ("Use this when you need: " + r.summary.charAt(0).toLowerCase() + r.summary.slice(1) + ".");
@@ -1381,11 +1482,11 @@ app.get("/openapi.json", async (req, res) => {
     info: {
       title: "x402 Market & Web Data API (MarketTwits news)",
       version: "1.1.0",
-      description: "Pay-per-call data API for AI agents: web search, web page text extraction, crypto prices, funding rates, whale trades, " +
-        "derivatives and DEX pairs, crypto, stock, macro, prediction-market and DeFi briefs, Polymarket/Kalshi prediction markets, US stock quotes and history, SEC EDGAR filings, " +
-        "real-time English translations of MarketTwits market news (macro, central banks, oil/commodities, geopolitics, equities, crypto), AI text tools and weather. " +
-        "Bonus specialty: Russian market data (CBR FX and key rate, MOEX quotes/indices/movers, Rosstat fuel prices) and public Telegram channel reading/search.",
-      "x-guidance": `Fifty-two paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
+      description: "x402-paid market intelligence API for AI agents. Unique data you rarely find elsewhere: real-time English translations of MarketTwits Russian-language market news (macro, central banks, energy, geopolitics, equities, crypto), " +
+        "Russian market data (Bank of Russia CBR FX & key rate, MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and premium research reports " +
+        "(/premium/token-report, /premium/company-report, /premium/news-signals, /premium/macro-weekly, /premium/russia-report). " +
+        "Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.",
+      "x-guidance": `Fifty-seven paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
         `${paid ? `, payTo ${PAY_TO}` : ""}). Feed endpoints, ${PRICE} each: ` +
         `Start here: GET /search/web?q=QUERY ($0.005) web search; GET /page/text?url=URL ($0.006) page text extraction; ` +
         `GET /crypto/price ($0.001), /crypto/funding ($0.003), /crypto/whales ($0.005), /crypto/derivatives ($0.004), /crypto/dex ($0.003), /crypto/sentiment ($0.002); ` +
@@ -1479,7 +1580,7 @@ app.get("/openapi.json", async (req, res) => {
       "/stats": {
         get: {
           operationId: "getPaidCallStats", summary: "Paid-call aggregates (free, not a paid resource)", tags: ["meta"], security: [],
-          description: "Aggregates of successfully settled paid calls since process start and over the last 24h: counts, USDC totals, per-route counts/revenue, unique payer count. No payer addresses.",
+          description: "Aggregates of settled paid calls and the 402 payment funnel (unpaid challenges, payment attempts, verify/settle failures, settled calls, conversion rate) since process start and over the last 24h. No payer addresses or IPs.",
           responses: { 200: { description: "Aggregates" } },
         },
       },
@@ -1520,9 +1621,10 @@ const priceUsd = (p) => String(p).replace(/^\$/, "").trim();
 function buildIndex() {
   return {
     service: "x402-markettwits-news",
-    description: "Pay-per-call data API for AI agents: web search, page text extraction, crypto prices, funding, whales, derivatives and DEX pairs, " +
-      "crypto, stock, macro, prediction-market and DeFi briefs (/crypto/brief, /stock/brief, /macro/brief, /polymarket/brief, /defi/brief), Polymarket/Kalshi prediction markets, US stock quotes, SEC EDGAR filings, and real-time " +
-      "MarketTwits market news translated to English. Bonus specialty: Bank of Russia (CBR), Moscow Exchange (MOEX), Rosstat and public Telegram channel data. " +
+    description: "Pay-per-call market intelligence API for AI agents. Unique data: real-time English translations of MarketTwits Russian-language market news, " +
+      "Russian market feeds (Bank of Russia CBR FX & key rate, Moscow Exchange MOEX, Rosstat fuel), public Telegram market channel search, and premium research reports " +
+      "(/premium/token-report, /premium/company-report, /premium/news-signals, /premium/macro-weekly, /premium/russia-report). " +
+      "Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, and web search/extraction. " +
       "Paid per call via x402 in USDC on Base (eip155:8453).",
     mode: MODE,
     payment: { protocol: "x402", version: 2, scheme: "exact", asset: "USDC", network: NETWORK, payTo: PAY_TO || null },
@@ -1877,6 +1979,20 @@ app.get("/token/due-diligence", (req, res, next) => {
   return e ? res.status(400).json({ error: e }) : next();
 });
 app.get("/ru/brief", (req, res, next) => { const e = ruBriefInputError(req.query); return e ? res.status(400).json({ error: e }) : next(); });
+app.get("/premium/token-report", (req, res, next) => {
+  if (!anyPresent(req, ["token", "chain"]) && !hasPayment(req)) return next();
+  if (typeof req.query.token !== "string" || !req.query.token.trim()) return res.status(400).json({ error: "token is required (symbol like BTC, ETH, PEPE or ERC-20 address 0x...)" });
+  const e = tokenReportInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/premium/company-report", (req, res, next) => {
+  if (!anyPresent(req, ["ticker", "symbol"]) && !hasPayment(req)) return next();
+  const e = companyReportInputError(req.query);
+  return e ? res.status(400).json({ error: e }) : next();
+});
+app.get("/premium/news-signals", (req, res, next) => { const e = newsSignalsInputError(req.query); return e ? res.status(400).json({ error: e }) : next(); });
+app.get("/premium/macro-weekly", (req, res, next) => { const e = macroWeeklyInputError(req.query); return e ? res.status(400).json({ error: e }) : next(); });
+app.get("/premium/russia-report", (req, res, next) => { const e = russiaReportInputError(req.query); return e ? res.status(400).json({ error: e }) : next(); });
 // optional ?since= cursor on the window alert routes
 const alertSinceCheck = (req, res, next) => (req.query.since !== undefined && parseSince(req.query.since) === null
   ? res.status(400).json({ error: "since must be a news item id (non-negative integer) or an ISO 8601 time" }) : next());
@@ -1893,8 +2009,23 @@ if (MODE === "paid") {
       if (ctx?.result && ctx.result.success === false) return;
       const rec = settledRecordFrom(ctx, (route) => { const r = ROUTES_BY_PATH.get(route); return r ? routePrice(r) : PRICE; });
       paidAnalytics.record(rec);
+      if (ctx?.transportContext?.response?.locals) ctx.transportContext.response.locals._x402Settled = true;
       const buf = ctx?.transportContext?.responseBody;
       if (buf && buf.length && buf.length < 400_000) { try { previewStore.capture(rec.route, JSON.parse(Buffer.from(buf).toString("utf8"))); } catch { /* not JSON */ } }
+    })
+    .onVerifyFailure(async (ctx) => {
+      const route = routeFromHookCtx(ctx);
+      if (route && ROUTES_BY_PATH.has(route)) {
+        if (ctx?.transportContext?.response?.locals) ctx.transportContext.response.locals._x402Failed = true;
+        paidAnalytics.recordFunnel({ route, event: "failed" });
+      }
+    })
+    .onSettleFailure(async (ctx) => {
+      const route = routeFromHookCtx(ctx);
+      if (route && ROUTES_BY_PATH.has(route)) {
+        if (ctx?.transportContext?.response?.locals) ctx.transportContext.response.locals._x402Failed = true;
+        paidAnalytics.recordFunnel({ route, event: "failed" });
+      }
     });
   const routes = {};
   for (const r of PAID_ROUTES) {
@@ -1914,6 +2045,21 @@ if (MODE === "paid") {
       },
     };
   }
+  // 402 funnel tracker: counts unpaid 402 challenges, payment attempts, and pre-verify payment failures on paid routes (no IPs or payer addresses).
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || !ROUTES_BY_PATH.has(req.path) || isPreviewRequest(req)) return next();
+    const route = req.path;
+    const paidHeader = hasPayment(req);
+    if (paidHeader) paidAnalytics.recordFunnel({ route, event: "attempt" });
+    res.on("finish", () => {
+      if (!paidHeader && res.statusCode === 402) {
+        paidAnalytics.recordFunnel({ route, event: "challenge" });
+      } else if (paidHeader && res.statusCode === 402 && !res.locals._x402Failed && !res.locals._x402Settled) {
+        paidAnalytics.recordFunnel({ route, event: "failed" });
+      }
+    });
+    return next();
+  });
   app.use(paymentMiddleware(routes, resourceServer));
 } else {
   app.use((_req, res, next) => { res.set("X-Dev-Mode", "unpaid"); next(); });
@@ -2238,6 +2384,27 @@ app.get("/token/due-diligence", cached("/token/due-diligence", async (req, res) 
   const [status, body] = await tokenDueDiligence(req.query, readNews); res.status(status).json(body); }));
 app.get("/ru/brief", cached("/ru/brief", async (req, res) => { const e = ruBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await ruBrief(req.query, readNews); res.status(status).json(body); }));
 app.get("/defi/brief", cached("/defi/brief", async (req, res) => { const e = defiBriefInputError(req.query); if (e) return res.status(400).json({ error: e }); const [status, body] = await defiBrief(req.query); res.status(status).json(body); }));
+app.get("/premium/token-report", cached("/premium/token-report", async (req, res) => {
+  if (typeof req.query.token !== "string" || !req.query.token.trim()) return res.status(400).json({ error: "token is required (symbol like BTC, ETH, PEPE or ERC-20 address 0x...)" });
+  const e = tokenReportInputError(req.query); if (e) return res.status(400).json({ error: e });
+  const [status, body] = await premiumTokenReport(req.query, readNews); res.status(status).json(body);
+}));
+app.get("/premium/company-report", cached("/premium/company-report", async (req, res) => {
+  const e = companyReportInputError(req.query); if (e) return res.status(400).json({ error: e });
+  const [status, body] = await premiumCompanyReport(req.query, readNews); res.status(status).json(body);
+}));
+app.get("/premium/news-signals", cached("/premium/news-signals", async (req, res) => {
+  const e = newsSignalsInputError(req.query); if (e) return res.status(400).json({ error: e });
+  const [status, body] = premiumNewsSignals(req.query, readNews); res.status(status).json(body);
+}));
+app.get("/premium/macro-weekly", cached("/premium/macro-weekly", async (req, res) => {
+  const e = macroWeeklyInputError(req.query); if (e) return res.status(400).json({ error: e });
+  const [status, body] = await premiumMacroWeekly(req.query, readNews); res.status(status).json(body);
+}));
+app.get("/premium/russia-report", cached("/premium/russia-report", async (req, res) => {
+  const e = russiaReportInputError(req.query); if (e) return res.status(400).json({ error: e });
+  const [status, body] = await premiumRussiaReport(req.query, readNews); res.status(status).json(body);
+}));
 
 // ---------- remote MCP (Streamable HTTP, JSON-RPC 2.0), free: payment happens on the forwarded paid route ----------
 let openapiCache = { at: 0, spec: null };

@@ -1,12 +1,13 @@
 # x402-markettwits-mcp
 
-MCP server (stdio) for the pay-per-call **x402-markettwits-news** API: web search and web page text extraction,
-crypto prices, funding rates, whale trades, derivatives and DEX pairs, crypto and stock briefs, Polymarket/Kalshi
-prediction markets, US stock quotes and history, SEC EDGAR filings, real-time MarketTwits market news in English,
-AI text tools and weather. Bonus specialty: Russian market data (Bank of Russia FX and key rate, MOEX quotes,
-indices and movers, Rosstat fuel prices) and public Telegram channels.
+MCP server (stdio) for the pay-per-call **x402-markettwits-news** market intelligence API. **Unique data:** real-time
+English translations of MarketTwits Russian-language market news, Russian market feeds (Bank of Russia CBR FX & key
+rate, Moscow Exchange MOEX quotes/indices/movers, Rosstat fuel), public Telegram market channel search, and 5 premium
+research reports (`/premium/token-report`, `/premium/company-report`, `/premium/news-signals`, `/premium/macro-weekly`,
+`/premium/russia-report`). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings,
+Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.
 
-Every listed API endpoint is one MCP tool (44 tools). Each call costs a fixed **$0.001–$0.008 in USDC on Base**, paid
+Every listed API endpoint is one MCP tool (57 tools). Each call costs a fixed **$0.001–$0.10 in USDC on Base**, paid
 automatically through [x402](https://x402.org) from a wallet you configure. Only successful responses are charged;
 invalid parameters (400), not found (404) and upstream failures (502) are free.
 

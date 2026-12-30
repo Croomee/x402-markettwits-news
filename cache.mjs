@@ -40,6 +40,8 @@ export const CACHE_TTL_MS = {
   "/crypto/whales": 30_000, "/crypto/sentiment": 30_000, "/predict/markets": 30_000, "/stock/brief": 30_000, "/macro/brief": 30_000, "/polymarket/brief": 30_000, "/defi/brief": 30_000,
   "/crypto/prices": 15_000, "/stocks/quotes": 15_000, "/market/brief": 30_000, "/token/due-diligence": 30_000, "/ru/brief": 30_000,
   "/sec/filings": 60_000, "/weather": 60_000,
+  "/premium/token-report": 60_000, "/premium/company-report": 60_000, "/premium/news-signals": 30_000,
+  "/premium/macro-weekly": 120_000, "/premium/russia-report": 60_000,
 };
 
 /**
