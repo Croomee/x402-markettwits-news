@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { readConfig, createPayer, toToolResult } from "./x402.mjs";
 import { loadSpec, specToTools, buildUrl } from "./tools.mjs";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.3.0";
 
 /**
  * createServer({env, fetchImpl, log}) -> { server, tools, config, address, specSource }

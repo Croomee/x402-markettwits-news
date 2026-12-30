@@ -44,7 +44,7 @@ export async function get(route, params = {}) {
 }
 ```
 
-The MCP and framework integrations enforce a per-call spending cap (`X402_MAX_PAYMENT_USD`, default $0.02). Set your own spending policy if you use the generic HTTP client directly.
+The MCP and framework integrations enforce a per-call spending cap (`X402_MAX_PAYMENT_USD`, default $0.10). Premium reports cost up to $0.10 per call and are allowed by the default cap. Setting `X402_MAX_PAYMENT_USD=0.02` restricts the client to cheap routes (all non-premium routes cost $0.015 or less). Any payment above the cap is refused before signing. Set your own spending policy if you use the generic HTTP client directly.
 
 ## 1. Morning market brief agent
 

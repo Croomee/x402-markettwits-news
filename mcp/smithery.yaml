@@ -8,11 +8,11 @@ startCommand:
     properties:
       x402PrivateKey:
         type: string
-        description: Private key (0x + 64 hex) of a dedicated Base wallet holding a few USDC. Each tool call pays $0.001-$0.008.
+        description: Private key (0x + 64 hex) of a dedicated Base wallet holding a few USDC. Each tool call pays $0.001-$0.10.
       maxPaymentUsd:
         type: number
-        default: 0.02
-        description: Per-call spend cap in USD.
+        default: 0.10
+        description: Per-call spend cap in USD (default 0.10). Premium reports cost up to $0.10; set this option (X402_MAX_PAYMENT_USD) to 0.02 to restrict to cheap routes.
       baseUrl:
         type: string
         default: https://x402-markettwits-news.onrender.com
@@ -23,10 +23,10 @@ startCommand:
       args: ['src/index.mjs'],
       env: {
         X402_PRIVATE_KEY: config.x402PrivateKey,
-        X402_MAX_PAYMENT_USD: String(config.maxPaymentUsd ?? 0.02),
+        X402_MAX_PAYMENT_USD: String(config.maxPaymentUsd ?? 0.10),
         X402_BASE_URL: config.baseUrl || 'https://x402-markettwits-news.onrender.com'
       }
     })
   exampleConfig:
     x402PrivateKey: "0x<64 hex chars of a dedicated hot wallet>"
-    maxPaymentUsd: 0.02
+    maxPaymentUsd: 0.10

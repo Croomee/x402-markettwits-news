@@ -9,13 +9,13 @@
     "subfolder": "mcp"
   },
   "websiteUrl": "https://x402-markettwits-news.onrender.com/openapi.json",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "x402-markettwits-mcp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },
@@ -29,11 +29,11 @@
         },
         {
           "name": "X402_MAX_PAYMENT_USD",
-          "description": "Per-call spend cap in USD (default 0.02)",
+          "description": "Per-call spend cap in USD (default 0.10). Premium reports cost up to $0.10; set X402_MAX_PAYMENT_USD=0.02 to restrict to cheap routes.",
           "isRequired": false,
           "isSecret": false,
           "format": "number",
-          "default": "0.02"
+          "default": "0.10"
         },
         {
           "name": "X402_BASE_URL",

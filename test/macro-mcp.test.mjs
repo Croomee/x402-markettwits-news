@@ -122,7 +122,7 @@ test("/macro/brief and /mcp over HTTP (paid mode, mock facilitator)", async (t) 
   assert.equal(r.status, 200);
   let j = await r.json();
   assert.equal(j.result.protocolVersion, "2024-11-05");
-  assert.deepEqual(j.result.serverInfo, { name: "x402-markettwits-mcp", version: "0.2.0" });
+  assert.deepEqual(j.result.serverInfo, { name: "x402-markettwits-mcp", version: "0.3.0" });
   assert.ok(j.result.capabilities.tools);
   r = await rpc(base, { jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "1999-01-01" } });
   assert.equal((await r.json()).result.protocolVersion, "2025-03-26");

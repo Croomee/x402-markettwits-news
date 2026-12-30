@@ -212,7 +212,7 @@ allow-list). Keep the token secret, rotate it with `--reset-token`, and put it b
 ## Remote MCP endpoint (`POST /mcp`)
 The server also speaks MCP directly over Streamable HTTP at **https://x402-markettwits-news.onrender.com/mcp** (JSON-RPC 2.0, JSON responses, stateless):
 - `GET /mcp` - free JSON discovery card (endpoint URL, methods, tool count, auto-paying client).
-- `POST /mcp` with `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` - `initialize`, `ping`, `tools/list` (52 tools, same names as the npm package) and `notifications/initialized` (202) are free.
+- `POST /mcp` with `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` - `initialize`, `ping`, `tools/list` (57 tools, same names as the npm package) and `notifications/initialized` (202) are free.
 - `tools/call` forwards to the matching paid GET route, passing through the `PAYMENT-SIGNATURE` (or `X-PAYMENT`) header of the POST. Paid 200 -> tool result with the JSON; unpaid 402 -> tool result with `isError: true` and the x402 `paymentRequired` challenge (price, payTo, network) plus instructions. Clients that cannot attach payment headers can use `npx -y x402-markettwits-mcp`, which pays automatically.
 
 ## Response cache (`X-Cache`)
@@ -220,9 +220,9 @@ Hot paid routes cache successful upstream JSON in memory for a few seconds: 15 s
 
 ## MCP server (`mcp/`)
 `mcp/` is a separate, publish-ready npm package: **`x402-markettwits-mcp`**. It is a stdio MCP server with one tool
-per paid endpoint (52 listed; 4 Wildberries routes are hidden from discovery while the WB parser is offline); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
+per paid endpoint (57 listed; 4 Wildberries routes are hidden from discovery while the WB parser is offline); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
 snapshot. Calls are auto-paid with `@x402/fetch` + `@x402/evm` from `X402_PRIVATE_KEY`, capped at
-`X402_MAX_PAYMENT_USD` (default $0.02) per call. See [mcp/README.md](mcp/README.md). It is not part of the Render build
+`X402_MAX_PAYMENT_USD` (default $0.10) per call. Premium reports cost up to $0.10 per call and are allowed by the default cap. Setting `X402_MAX_PAYMENT_USD=0.02` restricts the client to cheap routes (all non-premium routes cost $0.015 or less). Any payment above the cap is refused before signing. See [mcp/README.md](mcp/README.md). It is not part of the Render build
 (the root `npm ci` ignores it).
 
 ## Paid monitor (`scripts/paid-monitor.mjs`)

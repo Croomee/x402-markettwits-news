@@ -1,6 +1,6 @@
 # Agent framework integrations
 
-Ready-to-use integrations for the x402 MarketTwits API. Every paid call costs $0.001–$0.015 in USDC on Base.
+Ready-to-use integrations for the x402 MarketTwits API. Every paid call costs $0.001–$0.10 in USDC on Base. The default per-call spending cap (`X402_MAX_PAYMENT_USD`) is $0.10. Premium reports cost up to $0.10 per call and are allowed by the default cap. Setting `X402_MAX_PAYMENT_USD=0.02` restricts the client to cheap routes (all non-premium routes cost $0.015 or less). Any payment above the cap is refused before signing.
 
 | Folder | Package | Framework |
 | --- | --- | --- |

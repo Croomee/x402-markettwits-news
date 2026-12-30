@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import httpx
+import pytest
 from eth_account import Account
 
 from x402_markettwits_langchain.tools import bundled_spec
@@ -74,7 +75,7 @@ def test_no_key_reports_payment_required():
 
 
 def test_price_above_cap_not_paid():
-    tools, seen = tools_with(private_key=KEY, env={}, amount="50000")
+    tools, seen = tools_with(private_key=KEY, env={}, amount="100001")
     out = json.loads(tools["markettwits_get_stock_brief"].invoke({"symbol": "AAPL"}))
     assert out["error"] == "price_above_cap"
     assert len(seen) == 1
@@ -91,3 +92,29 @@ def test_list_tool_is_free():
     out = json.loads(tools["markettwits_list_endpoints"].invoke({"filter": "brief"}))
     assert out["paid"] is False and out["catalog"].startswith("Combo briefs")
     assert seen == []
+
+
+@pytest.mark.parametrize("amount,env,ok", [
+    ("50000", {}, True),
+    ("100000", {}, True),
+    ("100001", {}, False),
+    ("15000", {"X402_MAX_PAYMENT_USD": "0.02"}, True),
+    ("50000", {"X402_MAX_PAYMENT_USD": "0.02"}, False),
+])
+def test_default_cap_allows_premium_and_env_overrides(amount, env, ok):
+    assert MarketTwitsClient(env={}).max_usd == 0.10
+    tools, seen = tools_with(private_key=KEY, env=env, amount=amount)
+    out = json.loads(tools["markettwits_get_stock_brief"].invoke({"symbol": "AAPL"}))
+    if ok:
+        assert out["ok"] is True, out
+        assert len(seen) == 2
+    else:
+        assert out["error"] == "price_above_cap"
+        assert len(seen) == 1
+
+
+def test_bundled_premium_routes():
+    eps = {e["path"]: e for e in list_endpoints()}
+    assert len(eps) == 57
+    for p in ["/premium/token-report", "/premium/company-report", "/premium/news-signals", "/premium/macro-weekly", "/premium/russia-report"]:
+        assert p in eps

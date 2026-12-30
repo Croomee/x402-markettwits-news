@@ -22,7 +22,7 @@ export interface MarketTwitsActionProviderConfig {
   useAgentWallet?: boolean;
   /** API base URL. Default: X402_BASE_URL or https://x402-markettwits-news.onrender.com */
   baseUrl?: string;
-  /** Refuse to pay more than this per call, in USD. Default: X402_MAX_PAYMENT_USD or 0.02. */
+  /** Refuse to pay more than this per call, in USD. Default: X402_MAX_PAYMENT_USD or 0.10. Premium reports cost up to $0.10; set X402_MAX_PAYMENT_USD=0.02 to restrict to cheap routes. */
   maxUsd?: number;
   /** CAIP-2 network. Default: eip155:8453 (Base). */
   network?: string;
@@ -111,7 +111,7 @@ export class MarketTwitsActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: "markettwits_call",
     description:
-      "Calls any x402 MarketTwits endpoint by path and pays for it automatically in USDC on Base via x402 ($0.001-$0.015 per call; only successful responses are charged). " +
+      "Calls any x402 MarketTwits endpoint by path and pays for it automatically in USDC on Base via x402 ($0.001-$0.10 per call; only successful responses are charged). " +
       "Best value: combo briefs /crypto/brief, /stock/brief, /macro/brief, /polymarket/brief, /defi/brief, /ru/brief ($0.008), /market/brief ($0.015).",
     schema: CallSchema,
   })

@@ -8,7 +8,12 @@
     "install": "npx -y x402-markettwits-mcp",
     "npm": "https://www.npmjs.com/package/x402-markettwits-mcp",
     "remote_url": "https://x402-markettwits-news.onrender.com/mcp",
-    "remote_transport": "streamable-http (POST /mcp, JSON-RPC 2.0)"
+    "remote_transport": "streamable-http (POST /mcp, JSON-RPC 2.0)",
+    "spend_cap": {
+      "env": "X402_MAX_PAYMENT_USD",
+      "default_usd": 0.10,
+      "description": "Per-call spending cap for the stdio MCP server and framework integrations. Premium reports cost up to $0.10 per call. Setting X402_MAX_PAYMENT_USD=0.02 restricts the client to cheap routes."
+    }
   },
   "pricing": {
     "model": "per-request",
@@ -16,7 +21,7 @@
     "network": "eip155:8453",
     "protocol": "x402",
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
-    "range_usd": "0.001-0.015"
+    "range_usd": "0.001-0.10"
   },
   "paid_endpoints": 57,
   "endpoints": [

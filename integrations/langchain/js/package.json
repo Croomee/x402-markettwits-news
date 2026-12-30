@@ -1,7 +1,7 @@
 {
   "name": "x402-markettwits-langchain",
-  "version": "0.1.0",
-  "description": "LangChain.js tools for the x402 MarketTwits API: 52 pay-per-call market, crypto, prediction-market, stock, SEC, news and web endpoints plus combo briefs, paid automatically in USDC on Base via x402.",
+  "version": "0.2.0",
+  "description": "LangChain.js tools for the x402 MarketTwits API: 57 pay-per-call market, crypto, prediction-market, stock, SEC, news and web endpoints plus combo briefs and premium reports (up to $0.10; default spend cap $0.10 per call; X402_MAX_PAYMENT_USD=0.02 restricts to cheap routes), paid automatically in USDC on Base via x402.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

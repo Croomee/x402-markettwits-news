@@ -87,3 +87,24 @@ test("missing required parameter fails before any request", async () => {
   assert.match(res.text, /symbol/);
   assert.equal(seen.calls.length, 0);
 });
+
+test("default cap allows premium calls up to $0.10 and honors X402_MAX_PAYMENT_USD", async () => {
+  const savedCap = process.env.X402_MAX_PAYMENT_USD;
+  for (const [amount, settings, ok] of [
+    ["50000", {}, true], ["100000", {}, true], ["100001", {}, false],
+    ["15000", { X402_MAX_PAYMENT_USD: "0.02" }, true],
+    ["50000", { X402_MAX_PAYMENT_USD: "0.02" }, false],
+  ]) {
+    delete process.env.X402_MAX_PAYMENT_USD;
+    const { fetchImpl, seen } = mockApi({ amount });
+    _setFetchForTests(fetchImpl);
+    let res;
+    try {
+      res = await action("X402_CRYPTO_BRIEF").handler(runtime({ X402_PRIVATE_KEY: KEY, ...settings }), { content: { text: "crypto brief" } }, {}, { parameters: { symbol: "BTC" } });
+    } finally {
+      if (savedCap !== undefined) process.env.X402_MAX_PAYMENT_USD = savedCap;
+    }
+    if (ok) { assert.equal(res.success, true, res.text); assert.equal(seen.calls.length, 2); }
+    else { assert.equal(res.data.error, "price_above_cap"); assert.equal(seen.calls.length, 1); }
+  }
+});

@@ -7,6 +7,7 @@ Payment: USDC on Base (eip155:8453) via x402
 OpenAPI: https://x402-markettwits-news.onrender.com/openapi.json
 Agents: https://x402-markettwits-news.onrender.com/agents.json
 MCP: npx -y x402-markettwits-mcp
+MCP and framework integrations spending cap: X402_MAX_PAYMENT_USD, default $0.10 per call. Premium reports cost up to $0.10 per call. Setting X402_MAX_PAYMENT_USD=0.02 restricts the client to cheap routes.
 Remote MCP (Streamable HTTP, JSON-RPC 2.0): https://x402-markettwits-news.onrender.com/mcp (GET /mcp = discovery card; POST /mcp initialize/tools/list free; tools/call is paid per call via the PAYMENT-SIGNATURE header, unpaid calls return the x402 paymentRequired challenge)
 
 ## Premium reports & unique data
@@ -50,7 +51,7 @@ Remote MCP (Streamable HTTP, JSON-RPC 2.0): https://x402-markettwits-news.onrend
 - GET /alerts/fx?code=USD&min=75&max=95 — official CBR rate outside a min/max band: triggered, rate, breach ($0.0015)
 - GET /digest/daily — daily Russia market digest: CBR key rate, USD/EUR/CNY, Rosstat fuel prices, top news ($0.005)
 
-57 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.015 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
+57 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.10 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
 
 ## New batch and combo endpoints
 - GET /crypto/prices?symbols=BTC,ETH,SOL — up to 10 crypto prices in one call ($0.004). Single-symbol /crypto/price stays $0.001.

@@ -10,7 +10,7 @@ export function priceOf(op) {
   return amount === null ? null : Number(amount);
 }
 
-export const MCP_SERVER_INFO = { name: "x402-markettwits-mcp", version: "0.2.0" };
+export const MCP_SERVER_INFO = { name: "x402-markettwits-mcp", version: "0.3.0" };
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 export const DEFAULT_PROTOCOL_VERSION = "2025-03-26";
 const NPX = "npx -y x402-markettwits-mcp";

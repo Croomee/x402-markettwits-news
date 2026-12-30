@@ -1,7 +1,7 @@
 {
   "name": "x402-markettwits-mcp",
-  "version": "0.2.0",
-  "description": "MCP server for x402-paid APIs: web search, page text extraction, crypto price/whales/funding/DEX/derivatives, crypto & stock briefs, Polymarket/Kalshi prediction markets, US stocks, SEC filings, real-time MarketTwits news, plus MOEX/CBR data. Auto-pays per call in USDC on Base.",
+  "version": "0.3.0",
+  "description": "MCP server for x402-paid APIs: web search, page text extraction, crypto price/whales/funding/DEX/derivatives, crypto & stock briefs, Polymarket/Kalshi prediction markets, US stocks, SEC filings, real-time MarketTwits news, plus MOEX/CBR data and premium reports costing up to $0.10. Auto-pays per call in USDC on Base; default cap $0.10 per call, X402_MAX_PAYMENT_USD=0.02 restricts to cheap routes.",
   "mcpName": "io.github.Croomee/x402-markettwits-mcp",
   "type": "module",
   "main": "src/server.mjs",

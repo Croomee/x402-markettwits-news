@@ -8,7 +8,7 @@
  *     X402_MARKET_BRIEF, X402_RU_BRIEF
  * Provider: X402_MARKETTWITS_CATALOG adds the endpoint catalog (with prices) to the agent's context.
  *
- * Every paid call costs $0.001-$0.015 in USDC on Base (x402), paid from the wallet in X402_PRIVATE_KEY.
+ * Every paid call costs $0.001-$0.10 in USDC on Base (x402), paid from the wallet in X402_PRIVATE_KEY.
  * Works with ElizaOS 1.x and 2.x (parameters are also read from `key=value` pairs in the message text).
  */
 import type { Action, ActionResult, IAgentRuntime, Memory, Plugin, Provider } from "@elizaos/core";
@@ -106,7 +106,7 @@ const catalog = baseCatalog.listTools() as ToolInfo[];
 
 export const listEndpointsAction: Action = {
   name: "X402_MARKETTWITS_LIST",
-  description: "FREE. List the paid x402 MarketTwits API endpoints with prices (USDC on Base, $0.001-$0.015) and parameters. Combo briefs (/crypto/brief, /stock/brief, /macro/brief, /polymarket/brief, /defi/brief, /market/brief, /ru/brief) bundle several sources in one call.",
+  description: "FREE. List the paid x402 MarketTwits API endpoints with prices (USDC on Base, $0.001-$0.10) and parameters. Combo briefs (/crypto/brief, /stock/brief, /macro/brief, /polymarket/brief, /defi/brief, /market/brief, /ru/brief) bundle several sources in one call.",
   similes: ["LIST_MARKETTWITS_ENDPOINTS", "X402_CATALOG", "MARKET_DATA_ENDPOINTS"],
   parameters: [{ name: "filter", description: "Optional keyword filter, e.g. brief, moex, news", required: false, schema: { type: "string" } }] as any,
   validate: async () => true,
@@ -124,7 +124,7 @@ export const callEndpointAction: Action = {
   name: "X402_MARKETTWITS_CALL",
   description:
     "Call a paid x402 MarketTwits endpoint by path (market data, crypto prices/funding/whales/DEX, Polymarket/Kalshi, US stocks, SEC filings, MarketTwits news, MOEX/CBR data, web search). " +
-    "Costs $0.001-$0.015 per call in USDC on Base, paid automatically; only successful responses are charged. Pass endpoint=/path and its query parameters.",
+    "Costs $0.001-$0.10 per call in USDC on Base, paid automatically; only successful responses are charged. Pass endpoint=/path and its query parameters.",
   similes: ["CALL_MARKETTWITS", "X402_API_CALL", "GET_MARKET_DATA", "PAY_PER_CALL_API"],
   parameters: [
     { name: "endpoint", description: `Endpoint path. Options: ${catalog.map((t) => t.path).join(", ")}`, required: true, schema: { type: "string" } },

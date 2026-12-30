@@ -108,3 +108,17 @@ test("list endpoints is free and highlights combo briefs", async () => {
   assert.equal(out.count, PAID);
   assert.match(out.catalog, /^Combo briefs/);
 });
+
+test("default cap allows premium calls up to $0.10 and honors X402_MAX_PAYMENT_USD", async () => {
+  for (const [amount, settings, ok] of [
+    ["50000", {}, true], ["100000", {}, true], ["100001", {}, false],
+    ["15000", { X402_MAX_PAYMENT_USD: "0.02" }, true],
+    ["50000", { X402_MAX_PAYMENT_USD: "0.02" }, false],
+  ]) {
+    const { fetchImpl, seen } = mockApi({ amount });
+    const p = marketTwitsActionProvider({ privateKey: KEY, fetchImpl, env: settings });
+    const out = JSON.parse(await byName(p.getActions(W), "markettwits_get_macro_brief").invoke({}));
+    if (ok) { assert.equal(out.ok, true, JSON.stringify(out)); assert.equal(seen.calls.length, 2); }
+    else { assert.equal(out.error, "price_above_cap"); assert.equal(seen.calls.length, 1); }
+  }
+});

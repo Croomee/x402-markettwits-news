@@ -14,16 +14,18 @@ invalid parameters (400), not found (404) and upstream failures (502) are free.
 ## Requirements
 - Node.js 20+
 - a **dedicated hot wallet** on Base with a few USDC (no ETH needed: payments are gasless EIP-3009 authorizations
-  settled by the facilitator). $3 is enough for 300–2,000 calls. Never use your main wallet's key.
+  settled by the facilitator). $3 is enough for 30 premium calls or hundreds to thousands of cheaper calls. Never use your main wallet's key.
 
 ## Configuration
 | Env | Default | |
 |---|---|---|
 | `X402_PRIVATE_KEY` | — | 0x-prefixed private key of the hot wallet (or `X402_PRIVATE_KEY_FILE` = path to a file holding it). Without it, tools return a `payment_required` error with the price |
-| `X402_MAX_PAYMENT_USD` | `0.02` | per-call cap: a 402 asking for more is refused before signing |
+| `X402_MAX_PAYMENT_USD` | `0.10` | per-call cap: a 402 asking for more is refused before signing |
 | `X402_BASE_URL` | `https://x402-markettwits-news.onrender.com` | API base URL |
 | `X402_TOOLS_SOURCE` | `auto` | `auto` = tools from the live `/openapi.json` (new endpoints appear automatically), falling back to the bundled snapshot; `bundled` / `live` force one |
 | `X402_NETWORK` | `eip155:8453` | `eip155:84532` (Base Sepolia) for a testnet deployment |
+
+Premium reports cost up to $0.10 per call and are allowed by the default cap. Setting `X402_MAX_PAYMENT_USD=0.02` restricts the client to cheap routes (all non-premium routes cost $0.015 or less). Any payment above the cap is refused before signing.
 
 ## Claude Desktop
 `claude_desktop_config.json` (Settings → Developer → Edit Config):
@@ -33,7 +35,7 @@ invalid parameters (400), not found (404) and upstream failures (502) are free.
     "markettwits": {
       "command": "npx",
       "args": ["-y", "x402-markettwits-mcp"],
-      "env": { "X402_PRIVATE_KEY": "0x...", "X402_MAX_PAYMENT_USD": "0.02" }
+      "env": { "X402_PRIVATE_KEY": "0x...", "X402_MAX_PAYMENT_USD": "0.10" }
     }
   }
 }
@@ -95,6 +97,11 @@ docker run -i --rm -e X402_PRIVATE_KEY x402-markettwits-mcp
 | `get_weather` | `/weather` (Open-Meteo current weather & forecast) | $0.002 |
 | `get_crypto_brief` | `/crypto/brief` (price + funding + derivatives + whales + sentiment in one call) | $0.008 |
 | `get_stock_brief` | `/stock/brief` (quote + latest SEC filings + recent MarketTwits news in one call) | $0.008 |
+| `get_premium_token_report` | `/premium/token-report` (deep token report: price, DEX liquidity, whales, funding, sentiment, news and risks) | $0.10 |
+| `get_premium_company_report` | `/premium/company-report` (deep US equity report: quote, history, SEC filings, news and risks) | $0.10 |
+| `get_premium_news_signals` | `/premium/news-signals` (heuristic per-asset signals from MarketTwits news) | $0.05 |
+| `get_premium_macro_weekly` | `/premium/macro-weekly` (weekly macro report: central banks, data surprises, prediction markets and sentiment) | $0.10 |
+| `get_premium_russia_report` | `/premium/russia-report` (Russian market report: CBR, MOEX, fuel, Russian news and Telegram) | $0.08 |
 
 Each tool returns JSON: `{ ok: true, endpoint, data, payment: { price_usd, transaction, payer, ... } }`, or
 `{ ok: false, error, ... }` with `isError: true`. The error codes are:

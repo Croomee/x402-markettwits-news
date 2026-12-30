@@ -76,8 +76,9 @@ test("snapshot -> 57 tools with prices, unique names, required params", () => {
   assert.equal(buildUrl(BASE, "/ru/fx", { codes: "USD,EUR", date: undefined }), `${BASE}/ru/fx?codes=USD%2CEUR`);
 });
 
-test("config: key validation never echoes the key; cap default 0.02", () => {
-  assert.equal(readConfig({}).maxUsd, 0.02);
+test("config: key validation never echoes the key; cap default 0.10", () => {
+  assert.equal(readConfig({}).maxUsd, 0.10);
+  assert.equal(readConfig({ X402_MAX_PAYMENT_USD: "0.02" }).maxUsd, 0.02);
   assert.equal(readConfig({ X402_MAX_PAYMENT_USD: "0.005" }).maxUsd, 0.005);
   assert.equal(readConfig({}).baseUrl, "https://x402-markettwits-news.onrender.com");
   const bad = readConfig({ X402_PRIVATE_KEY: "0xnot-a-key-SECRET123" });
@@ -161,4 +162,19 @@ test("400 / 404 / 502 / rejected payment / config error are mapped and flagged a
   const cfg = await connect({ X402_PRIVATE_KEY: "nope" }, mockApi());
   const ce = await cfg.call("get_cbr_key_rate", {});
   assert.equal(ce.error, "config_error");
+});
+
+test("default cap allows premium calls up to $0.10 and honors X402_MAX_PAYMENT_USD", async () => {
+  const key = generatePrivateKey();
+  for (const [amount, settings, ok] of [
+    ["50000", {}, true], ["100000", {}, true], ["100001", {}, false],
+    ["15000", { X402_MAX_PAYMENT_USD: "0.02" }, true],
+    ["50000", { X402_MAX_PAYMENT_USD: "0.02" }, false],
+  ]) {
+    const api = mockApi({ amount });
+    const { call } = await connect({ X402_PRIVATE_KEY: key, ...settings }, api);
+    const r = await call("get_news_digest", {});
+    if (ok) { assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(api.seen.payments.length, 1); }
+    else { assert.equal(r.error, "price_above_cap"); assert.equal(api.seen.payments.length, 0); }
+  }
 });

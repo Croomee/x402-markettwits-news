@@ -28,7 +28,7 @@ export function paramSchemas(spec, path) {
 /**
  * createClient(options) -> { address, baseUrl, tools, listTools(), call(pathOrName, args), refreshTools() }
  * options: { privateKey, signer, baseUrl, maxUsd, network, timeoutMs, fetchImpl, spec, env, userAgent }
- * Defaults come from env: X402_PRIVATE_KEY, X402_BASE_URL, X402_MAX_PAYMENT_USD (default $0.02), X402_NETWORK, X402_TIMEOUT_MS.
+ * Defaults come from env: X402_PRIVATE_KEY, X402_BASE_URL, X402_MAX_PAYMENT_USD (default $0.10), X402_NETWORK, X402_TIMEOUT_MS.
  */
 export function createClient(options = {}) {
   const env = options.env || process.env;
