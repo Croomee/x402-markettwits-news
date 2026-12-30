@@ -1,29 +1,61 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "x402-markettwits-langchain"
 version = "0.1.0"
 description = "LangChain tools for the x402 MarketTwits API: 52 pay-per-call market, crypto, prediction-market, stock, SEC, news and web endpoints plus combo briefs, paid automatically in USDC on Base via x402."
-readme = "README.md"
+readme = { file = "README.md", content-type = "text/markdown" }
 license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Croomee" }]
 keywords = ["langchain", "x402", "usdc", "base", "ai-agents", "crypto", "market-data", "polymarket", "news"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Office/Business :: Financial",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = [
   "langchain-core>=0.3,<2",
-  "x402[evm,httpx]>=2.0",
+  "x402[evm,httpx]>=2.0,<3",
   "httpx>=0.27",
   "eth-account>=0.13",
+  "pydantic>=2",
 ]
 
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
 [project.urls]
-Homepage = "https://github.com/Croomee/x402-markettwits-news/tree/main/integrations/langchain/python"
+Homepage = "https://x402-markettwits-news.onrender.com"
+Documentation = "https://github.com/Croomee/x402-markettwits-news/tree/main/integrations/langchain/python"
 Repository = "https://github.com/Croomee/x402-markettwits-news"
+Issues = "https://github.com/Croomee/x402-markettwits-news/issues"
+API = "https://x402-markettwits-news.onrender.com"
+OpenAPI = "https://x402-markettwits-news.onrender.com/openapi.json"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/x402_markettwits_langchain"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "src/x402_markettwits_langchain/openapi.snapshot.json" = "x402_markettwits_langchain/openapi.snapshot.json"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/tests",
+  "/README.md",
+  "/LICENSE",
+  "/pyproject.toml",
+]

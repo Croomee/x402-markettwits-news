@@ -1,4 +1,4 @@
-# x402-markettwits-langchain (Python)
+# x402 MarketTwits for LangChain (Python)
 
 LangChain tools for the [x402 MarketTwits API](https://x402-markettwits-news.onrender.com): 52 pay-per-call endpoints (crypto, prediction markets, US stocks, SEC filings, MarketTwits news, MOEX/CBR data, web search) including the combo briefs `/crypto/brief`, `/stock/brief`, `/macro/brief`, `/polymarket/brief`, `/defi/brief`, `/market/brief`, `/ru/brief`.
 
@@ -6,10 +6,27 @@ LangChain tools for the [x402 MarketTwits API](https://x402-markettwits-news.onr
 
 ## Quickstart
 
+Requires Python 3.10 or newer.
+
 ```bash
 pip install x402-markettwits-langchain
+```
+
+Set the payer key in your own environment before making paid calls. Use a separate wallet holding only a small amount of USDC on Base.
+
+Linux and macOS:
+
+```bash
 export X402_PRIVATE_KEY=0x...   # Base wallet holding USDC
 ```
+
+Windows PowerShell:
+
+```powershell
+$env:X402_PRIVATE_KEY = "0x..."   # Base wallet holding USDC
+```
+
+`markettwits_list_endpoints` lists all endpoints, prices and parameters for free and does not require a key.
 
 ```python
 from x402_markettwits_langchain import create_markettwits_tools
@@ -17,7 +34,7 @@ tools = create_markettwits_tools()  # free catalog tool + 52 paid routes, combo 
 # agent = create_agent(model, tools)
 ```
 
-Options: `create_markettwits_tools(client=None, include=["/brief"], include_list_tool=True, prefix="markettwits_")`, or client options `private_key`, `max_usd`, `base_url`.
+The tool list is created offline from the bundled OpenAPI snapshot. Options: `create_markettwits_tools(client=None, include=["/brief"], include_list_tool=True, prefix="markettwits_")`, or client options `private_key`, `max_usd`, `base_url`.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -27,8 +44,19 @@ Options: `create_markettwits_tools(client=None, include=["/brief"], include_list
 | `X402_BASE_URL` | production URL | API base URL |
 | `X402_NETWORK` | `eip155:8453` | Base mainnet |
 
+## Development
+
 ```bash
+cd integrations/langchain/python
 PYTHONPATH=src python -m pytest -q tests   # mocked 402 -> pay -> 200 tests; no real payments
 ```
+
+## Links
+
+- [API](https://x402-markettwits-news.onrender.com)
+- [OpenAPI specification](https://x402-markettwits-news.onrender.com/openapi.json)
+- [Source code](https://github.com/Croomee/x402-markettwits-news/tree/main/integrations/langchain/python)
+
+## License
 
 MIT License.
