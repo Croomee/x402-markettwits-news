@@ -3,6 +3,14 @@
 x402-paid market intelligence API for AI agents (57 paid endpoints, USDC on Base). **Unique data you rarely find elsewhere:** real-time English translations of MarketTwits (`t.me/markettwits`) Russian-language market news, Russian market feeds (Bank of Russia CBR FX & key rate, Moscow Exchange MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and **5 premium research reports** (`/premium/token-report`, `/premium/company-report`, `/premium/news-signals`, `/premium/macro-weekly`, `/premium/russia-report`). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.
 Built with Express and the official x402 v2 packages (`@x402/express`, `@x402/core`, `@x402/evm`).
 
+## Listed on
+
+[![x402apis status](https://x402apis.com/badge/provider/x402-markettwits-news.onrender.com.svg)](https://x402apis.com/providers/x402-markettwits-news.onrender.com) [![Croomee/x402-markettwits-news MCP connector](https://glama.ai/mcp/connectors/io.github.Croomee/x402-markettwits-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.Croomee/x402-markettwits-mcp)
+
+- [x402apis](https://x402apis.com/providers/x402-markettwits-news.onrender.com) · [Glama](https://glama.ai/mcp/connectors/io.github.Croomee/x402-markettwits-mcp) · [x402scan](https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d) · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.Croomee%2Fx402-markettwits-mcp) (`io.github.Croomee/x402-markettwits-mcp`)
+
+On [Glama](https://glama.ai/mcp/connectors/io.github.Croomee/x402-markettwits-mcp), you can browse the server's tools and check its quality score, or test the server online using [MCP Inspector](https://glama.ai/mcp/inspector).
+
 ## Recipes
 
 Ready-made agent workflows with exact routes, call frequency, cost estimates and code examples are in [docs/recipes.md](docs/recipes.md) (also free at [GET /recipes](https://x402-markettwits-news.onrender.com/recipes)). Costs cover API calls only; a month is 30 days.

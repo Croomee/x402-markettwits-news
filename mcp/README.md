@@ -11,6 +11,14 @@ Every listed API endpoint is one MCP tool (57 tools). Each call costs a fixed **
 automatically through [x402](https://x402.org) from a wallet you configure. Only successful responses are charged;
 invalid parameters (400), not found (404) and upstream failures (502) are free.
 
+## Listed on
+
+[![x402apis status](https://x402apis.com/badge/provider/x402-markettwits-news.onrender.com.svg)](https://x402apis.com/providers/x402-markettwits-news.onrender.com) [![Croomee/x402-markettwits-news MCP connector](https://glama.ai/mcp/connectors/io.github.Croomee/x402-markettwits-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.Croomee/x402-markettwits-mcp)
+
+- [x402apis](https://x402apis.com/providers/x402-markettwits-news.onrender.com) · [Glama](https://glama.ai/mcp/connectors/io.github.Croomee/x402-markettwits-mcp) · [x402scan](https://www.x402scan.com/server/f96fbc84-8538-414c-a847-bcc948103f8d) · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.Croomee%2Fx402-markettwits-mcp) (`io.github.Croomee/x402-markettwits-mcp`)
+
+On [Glama](https://glama.ai/mcp/connectors/io.github.Croomee/x402-markettwits-mcp), you can browse the server's tools and check its quality score, or test the server online using [MCP Inspector](https://glama.ai/mcp/inspector).
+
 ## Requirements
 - Node.js 20+
 - a **dedicated hot wallet** on Base with a few USDC (no ETH needed: payments are gasless EIP-3009 authorizations
