@@ -1,0 +1,30 @@
+Copyright (c) 2026 Croomee. All rights reserved.
+
+This repository contains code under two different licenses.
+
+1. MIT-licensed client packages
+
+The following directories are licensed under the MIT License. The full
+license text is in the LICENSE file inside each directory:
+
+  - mcp/                           (npm: x402-markettwits-mcp)
+  - integrations/agentkit/         (npm: x402-markettwits-agentkit)
+  - integrations/langchain/js/     (npm: x402-markettwits-langchain)
+  - integrations/langchain/python/ (PyPI: x402-markettwits-langchain)
+  - integrations/elizaos/          (npm: plugin-x402-markettwits)
+  - integrations/shared/
+
+You may use, copy, modify and distribute those packages under the terms
+of the MIT License.
+
+2. Proprietary server code
+
+All other files in this repository, including the x402-markettwits-news
+API server (server.mjs and the other server modules, tests, scripts and
+data), are proprietary. They are published for transparency and reference
+only. No license is granted to copy, modify, deploy, host, sublicense or
+distribute them, in whole or in part, without prior written permission
+from the copyright holder.
+
+The hosted API at https://x402-markettwits-news.onrender.com may be used
+by anyone through its public x402 pay-per-call interface.
