@@ -2491,7 +2491,7 @@ app.get('/recipes', async (req, res) => {
 
 app.get('/.well-known/x402apis.txt', (req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-  res.send('36U9CD5LHEGwwi26BfMnBG06sV8bjl8l');
+  res.send('36U9CD5lHEGwwi2GBfMnBGO6sV8bjl8l');
 });
 
 autoloader.start();
