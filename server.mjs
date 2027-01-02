@@ -2050,10 +2050,21 @@ if (MODE === "paid") {
     if (req.method !== "GET" || !ROUTES_BY_PATH.has(req.path) || isPreviewRequest(req)) return next();
     const route = req.path;
     const paidHeader = hasPayment(req);
-    if (paidHeader) paidAnalytics.recordFunnel({ route, event: "attempt" });
+    let trafficSource = null;
+    try { trafficSource = paidAnalytics.traffic.describe(req); } catch { /* analytics must not fail the request */ }
+    const trackTraffic = () => {
+      try {
+        if (trafficSource) paidAnalytics.traffic.record({ route, identity: trafficSource, payment: paidHeader, query: Object.keys(req.query || {}).length > 0 });
+      } catch { /* analytics must not fail the request */ }
+    };
+    if (paidHeader) {
+      paidAnalytics.recordFunnel({ route, event: "attempt" });
+      trackTraffic();
+    }
     res.on("finish", () => {
       if (!paidHeader && res.statusCode === 402) {
         paidAnalytics.recordFunnel({ route, event: "challenge" });
+        trackTraffic();
       } else if (paidHeader && res.statusCode === 402 && !res.locals._x402Failed && !res.locals._x402Settled) {
         paidAnalytics.recordFunnel({ route, event: "failed" });
       }
@@ -2434,6 +2445,7 @@ app.post("/mcp", express.json({ limit: "1mb", type: ["application/json", "applic
     getSpec: localOpenApi,
     localBase: `http://127.0.0.1:${serverPort()}`,
     publicUrl: publicBase(req),
+    fetchImpl: paidAnalytics.traffic.mcpFetch(req),
     paymentHeaders: { "payment-signature": req.get("payment-signature"), "x-payment": req.get("x-payment") },
   };
   const body = req.body;

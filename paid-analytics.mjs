@@ -7,6 +7,7 @@
 // Payer addresses and client IPs are NEVER exposed in stats().
 import fs from "node:fs";
 import path from "node:path";
+import { createTrafficAnalytics } from "./funnel-traffic.mjs";
 
 const DAY_MS = 24 * 3600e3;
 const round6 = (n) => Math.round(n * 1e6) / 1e6;
@@ -17,6 +18,7 @@ export function createPaidAnalytics({ file = null, maxRecords = 50_000, now = ()
   let records = [];      // settled payments: { t, ts, route, price_usd, payer, tx, cache }
   let funnelEvents = []; // funnel events: { kind: "funnel", t, ts, route, event }
   const startedAt = now();
+  const traffic = createTrafficAnalytics({ now });
 
   function load() {
     if (!file) return 0;
@@ -104,7 +106,7 @@ export function createPaidAnalytics({ file = null, maxRecords = 50_000, now = ()
     return { challenges, attempts, settled, failed, conversion: denom > 0 ? round4(settled / denom) : 0, routes };
   }
 
-  function aggregate(list, fList) {
+  function aggregate(list, fList, trafficStats) {
     const byRoute = new Map();
     const payers = new Set();
     let usdc = 0, hits = 0, misses = 0;
@@ -126,12 +128,13 @@ export function createPaidAnalytics({ file = null, maxRecords = 50_000, now = ()
       cache_hits: hits, cache_misses: misses,
       last_paid_at: last ? new Date(last).toISOString() : null,
       routes, top_routes: routes.slice(0, 10).map((r) => r.route),
-      funnel: aggregateFunnel(list, fList),
+      funnel: { ...aggregateFunnel(list, fList), traffic: trafficStats },
     };
   }
 
   function stats() {
     const t = now();
+    const trafficStats = traffic.stats();
     const sinceStart = records.filter((r) => !r.before_restart);
     const last24 = records.filter((r) => r.t >= t - DAY_MS);
     const fSinceStart = funnelEvents.filter((r) => !r.before_restart);
@@ -141,13 +144,13 @@ export function createPaidAnalytics({ file = null, maxRecords = 50_000, now = ()
       process_started_at: new Date(startedAt).toISOString(),
       note: "Aggregates of paid x402 calls and the 402 payment funnel (unpaid challenges, payment attempts, verify/settle failures, settled calls). " +
         "Payer addresses and client IPs are never exposed. since_start covers this process; last_24h also includes records reloaded from the local JSONL log after a restart.",
-      since_start: aggregate(sinceStart, fSinceStart),
-      last_24h: aggregate(last24, fLast24),
+      since_start: aggregate(sinceStart, fSinceStart, trafficStats.since_start),
+      last_24h: aggregate(last24, fLast24, trafficStats.last_24h),
     };
   }
 
   return {
-    record, recordFunnel, stats, load,
+    record, recordFunnel, stats, load, traffic,
     get size() { return records.length; },
     _records: () => records,
     _funnelEvents: () => funnelEvents,
