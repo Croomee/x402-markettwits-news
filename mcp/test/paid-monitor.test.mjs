@@ -6,10 +6,11 @@ import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { encodePaymentRequiredHeader, decodePaymentSignatureHeader, encodePaymentResponseHeader } from "@x402/core/http";
 import { generatePrivateKey } from "viem/accounts";
 
-const SCRIPT = new URL("../../scripts/paid-monitor.mjs", import.meta.url).pathname;
+const SCRIPT = fileURLToPath(new URL("../../scripts/paid-monitor.mjs", import.meta.url));
 const CHALLENGE = JSON.parse(fs.readFileSync(new URL("./fixtures/challenge-ru-fx.json", import.meta.url), "utf8"));
 const PRICES = { "/ru/fx": "1000", "/ru/key-rate": "1000", "/news/since": "1000", "/moex/index": "1500", "/tg/channel/latest": "2000" };
 const BODIES = {
@@ -46,9 +47,10 @@ function mock({ settle = true, emptyNews = false } = {}) {
 
 function run(args, env) {
   return new Promise((resolve) => {
-    const p = spawn(process.execPath, [SCRIPT, ...args], { env: { PATH: process.env.PATH, ...env } });
+    const p = spawn(process.execPath, [SCRIPT, ...args], { env: { PATH: process.env.PATH, ...(process.platform === "win32" ? { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP } : {}), ...env } });
     let out = "", err = ""; p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (err += d));
-    p.on("close", (code) => resolve({ code, out, err, line: out.trim() ? JSON.parse(out.trim().split("\n").pop()) : null }));
+    p.on("error", (e) => resolve({ code: -1, out, err: String(e), line: null }));
+    p.on("close", (code) => { let line = null; try { line = out.trim() ? JSON.parse(out.trim().split("\n").pop()) : null; } catch {} resolve({ code, out, err, line }); });
   });
 }
 
@@ -56,6 +58,8 @@ test("paid monitor: success, failure alert (Telegram + log + exit 1), recovery, 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pm-"));
   const key = generatePrivateKey(), token = "123456:TEST-TOKEN-should-never-print";
   const ok = await mock();
+  const servers = [ok];
+  try {
   const env = (m) => ({ X402_BASE_URL: m.base, X402_PRIVATE_KEY: key, BASE_RPC_URL: `${m.base}/rpc`, TG_API_BASE: m.base, TG_BOT_TOKEN: token, TG_CHAT_ID: "42",
     MONITOR_LOG: path.join(dir, "m.jsonl"), MONITOR_PAY_TO: CHALLENGE.accepts[0].payTo, MONITOR_LOW_BALANCE_USD: "0.1" });
 
@@ -66,6 +70,7 @@ test("paid monitor: success, failure alert (Telegram + log + exit 1), recovery, 
   assert.equal(ok.seen.tg.length, 0, "no alert on success");
 
   const bad = await mock({ settle: false, emptyNews: true });
+  servers.push(bad);
   const b = await run(["--group", "news-since"], env(bad));
   assert.equal(b.code, 1);
   assert.equal(b.line.ok, false);
@@ -94,5 +99,5 @@ test("paid monitor: success, failure alert (Telegram + log + exit 1), recovery, 
   const nokey = await run([], { ...env(ok), X402_PRIVATE_KEY: "" });
   assert.equal(nokey.code, 2);
   assert.ok(ok.seen.payments >= 4 && bad.seen.payments === 1);
-  ok.srv.close(); bad.srv.close();
+  } finally { for (const m of servers) m.srv.close(); }
 });
