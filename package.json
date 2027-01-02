@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "DEV_MODE=1 node server.mjs",
-    "test": "node --test test/"
+    "test": "node --test \"test/**/*.test.mjs\""
   },
   "license": "UNLICENSED",
   "type": "module",
