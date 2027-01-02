@@ -9,13 +9,13 @@
     "subfolder": "mcp"
   },
   "websiteUrl": "https://x402-markettwits-news.onrender.com/openapi.json",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "x402-markettwits-mcp",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": {
         "type": "stdio"
       },

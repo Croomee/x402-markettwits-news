@@ -2791,6 +2791,64 @@
           ]
         }
       }
+    },
+    "/pass/day": {
+      "get": {
+        "operationId": "buyDayPass",
+        "summary": "Day pass: 24 h of paid routes (except premium) for $0.50, up to 1000 calls",
+        "description": "Buy a 24-hour day pass for $0.50 USDC: returns a bearer token valid for 24 h on all paid routes except /premium/*, up to 1000 calls, instead of paying per call. Send it as Authorization: Bearer <token> or X-Pass: <token>. Worth it from about 100+ calls per day. Use this when an agent polls news, prices or alerts many times a day.",
+        "tags": [
+          "passes"
+        ],
+        "parameters": [],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.50"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "500000"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "/pass/day-pro": {
+      "get": {
+        "operationId": "buyDayProPass",
+        "summary": "Day pass Pro: 24 h of all paid routes including premium for $2.00, up to 1000 calls",
+        "description": "Buy a 24-hour Pro day pass for $2.00 USDC: returns a bearer token valid for 24 h on all paid routes, including the /premium/* research reports, up to 1000 calls, instead of paying per call. Send it as Authorization: Bearer <token> or X-Pass: <token>. Use this when an agent calls premium reports or many routes repeatedly during a day.",
+        "tags": [
+          "passes"
+        ],
+        "parameters": [],
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "2.00"
+          },
+          "protocols": [
+            {
+              "x402": {
+                "network": "eip155:8453",
+                "scheme": "exact",
+                "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
+                "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "2000000"
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

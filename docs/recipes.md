@@ -415,3 +415,39 @@ const [ru, macro] = await Promise.all([
 console.log(ru.summary.headline);
 console.log(macro.summary.headline);
 ```
+
+## Day pass: when a pass beats per-call payment
+
+Instead of paying every call, buy a pass once and send its token on later calls:
+
+| Pass | Price | Covers | Validity | Calls |
+| --- | ---: | --- | --- | ---: |
+| `GET /pass/day` | $0.50 | all paid routes except `/premium/*` | 24 h | up to 1000 |
+| `GET /pass/day-pro` | $2.00 | all paid routes including `/premium/*` | 24 h | up to 1000 |
+
+The paid response contains `token`. Then call routes with `Authorization: Bearer <token>` or `X-Pass: <token>`. Expired or invalid tokens return 401, a `day` pass on `/premium/*` returns 403, and a pass that used all 1000 calls returns 429; in those cases buy a new pass or pay per call.
+
+**When a pass is cheaper.** Compare the pass price with your per-call spend in 24 hours:
+
+| Your usage in 24 h | Per-call cost | Better option |
+| --- | ---: | --- |
+| Recipe 3 news alert watcher, 24 calls at $0.002 | $0.048 | per call |
+| Polling `/news/latest` ($0.0015) every 5 minutes, 288 calls | $0.432 | per call (close) |
+| Polling `/news/latest` every minute, 1440 calls (pass covers 1000) | $2.16 | `/pass/day` $0.50 |
+| 200 calls averaging $0.005 (news, prices, alerts) | $1.00 | `/pass/day` $0.50 |
+| 30 premium reports at $0.05-$0.10 | $1.50-$3.00 | `/pass/day-pro` $2.00 if spend exceeds $2.00 |
+
+Rule of thumb: `/pass/day` pays off above about $0.50 of non-premium calls per day, for example more than ~330 calls of `/news/latest` or ~100 calls of $0.005 routes. `/pass/day-pro` pays off above $2.00 per day including premium reports. Recipes 1-8 cost less than $0.07 per day, so they stay cheaper per call.
+
+```js
+// 1. Buy the pass once with your x402 client (get() pays the 402 automatically).
+import { get } from "./client.mjs";
+const pass = await get("/pass/day");
+
+// 2. Use the token for the next 24 h. Plain fetch is enough; no payment is made.
+const base = "https://x402-markettwits-news.onrender.com";
+const res = await fetch(base + "/news/latest?limit=20", { headers: { authorization: "Bearer " + pass.token } });
+console.log(res.status, res.headers.get("x-pass-remaining"));
+```
+
+The MCP server `x402-markettwits-mcp` reuses the token automatically after `buy_day_pass` / `buy_day_pro_pass` (or from `X402_PASS_TOKEN`).

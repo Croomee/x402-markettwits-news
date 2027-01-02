@@ -1,6 +1,6 @@
 # x402 Market & Web Data API (MarketTwits news)
 
-Pay-per-call market intelligence API for AI agents (57 paid endpoints). Unique data: real-time English translations of MarketTwits Russian-language market news, Russian market feeds (Bank of Russia CBR FX & key rate, Moscow Exchange MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and 5 premium research reports (/premium/token-report, /premium/company-report, /premium/news-signals, /premium/macro-weekly, /premium/russia-report). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.
+Pay-per-call market intelligence API for AI agents (59 paid endpoints). Unique data: real-time English translations of MarketTwits Russian-language market news, Russian market feeds (Bank of Russia CBR FX & key rate, Moscow Exchange MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and 5 premium research reports (/premium/token-report, /premium/company-report, /premium/news-signals, /premium/macro-weekly, /premium/russia-report). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.
 
 Base URL: https://x402-markettwits-news.onrender.com
 Payment: USDC on Base (eip155:8453) via x402
@@ -51,7 +51,7 @@ Remote MCP (Streamable HTTP, JSON-RPC 2.0): https://x402-markettwits-news.onrend
 - GET /alerts/fx?code=USD&min=75&max=95 — official CBR rate outside a min/max band: triggered, rate, breach ($0.0015)
 - GET /digest/daily — daily Russia market digest: CBR key rate, USD/EUR/CNY, Rosstat fuel prices, top news ($0.005)
 
-57 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.10 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
+59 paid endpoints in total (full list with prices: GET / or /openapi.json). All paid endpoints require x402 payment in USDC on Base. Prices range from $0.001 to $0.10 per call. Invalid parameters return 400 before payment; upstream failures (502) and not-found (404) are never charged.
 
 ## New batch and combo endpoints
 - GET /crypto/prices?symbols=BTC,ETH,SOL — up to 10 crypto prices in one call ($0.004). Single-symbol /crypto/price stays $0.001.

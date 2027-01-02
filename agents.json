@@ -23,7 +23,7 @@
     "payTo": "0x2c257EE70952a16f00c99d40fDFF2d28f1A5b8A2",
     "range_usd": "0.001-0.10"
   },
-  "paid_endpoints": 57,
+  "paid_endpoints": 59,
   "endpoints": [
     {
       "method": "GET",
@@ -366,6 +366,18 @@
       "path": "/premium/russia-report",
       "price_usd": "0.08",
       "description": "Premium Russian market report: CBR FX and key rate, MOEX indices and movers, Rosstat fuel, MarketTwits RU news and public Telegram channel highlights"
+    },
+    {
+      "method": "GET",
+      "path": "/pass/day",
+      "price_usd": "0.50",
+      "description": "Day pass: bearer token valid 24 h for all paid routes except /premium/*, up to 1000 calls. Send Authorization: Bearer <token> or X-Pass: <token>."
+    },
+    {
+      "method": "GET",
+      "path": "/pass/day-pro",
+      "price_usd": "2.00",
+      "description": "Pro day pass: bearer token valid 24 h for all paid routes including /premium/*, up to 1000 calls. Send Authorization: Bearer <token> or X-Pass: <token>."
     }
   ],
   "tags": [
@@ -441,5 +453,30 @@
     }
   ],
   "preview": "Free: GET /preview?path=<paid route> or GET <paid route>?preview=1. Returns {preview:true, sample, price_usd}. Not charged.",
-  "payment_policy": "The x402 payment is verified before the handler and settled only after a successful 2xx response. 400, 404, 502 and timeouts are never charged."
+  "payment_policy": "The x402 payment is verified before the handler and settled only after a successful 2xx response. 400, 404, 502 and timeouts are never charged.",
+  "passes": {
+    "day": {
+      "path": "/pass/day",
+      "price_usd": "0.50",
+      "valid_hours": 24,
+      "max_calls": 1000,
+      "covers": "all paid routes except /premium/*"
+    },
+    "day-pro": {
+      "path": "/pass/day-pro",
+      "price_usd": "2.00",
+      "valid_hours": 24,
+      "max_calls": 1000,
+      "covers": "all paid routes including /premium/*"
+    },
+    "headers": [
+      "Authorization: Bearer <token>",
+      "X-Pass: <token>"
+    ],
+    "errors": {
+      "401": "pass_expired or pass_invalid",
+      "403": "pass_tier_insufficient",
+      "429": "pass_limit_reached"
+    }
+  }
 }

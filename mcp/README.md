@@ -7,7 +7,7 @@ research reports (`/premium/token-report`, `/premium/company-report`, `/premium/
 `/premium/russia-report`). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings,
 Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.
 
-Every listed API endpoint is one MCP tool (57 tools). Each call costs a fixed **$0.001–$0.10 in USDC on Base**, paid
+Every listed API endpoint is one MCP tool (59 tools). Each call costs a fixed **$0.001–$0.10 in USDC on Base**, paid
 automatically through [x402](https://x402.org) from a wallet you configure. Only successful responses are charged;
 invalid parameters (400), not found (404) and upstream failures (502) are free.
 
@@ -74,6 +74,10 @@ docker build -t x402-markettwits-mcp .
 docker run -i --rm -e X402_PRIVATE_KEY x402-markettwits-mcp
 ```
 
+
+## Day pass
+
+`GET /pass/day` ($0.50) and `GET /pass/day-pro` ($2.00) are exposed as the tools `buy_day_pass` and `buy_day_pro_pass`. After one of them is paid, the server keeps the returned token in memory and sends it as `Authorization: Bearer <token>` on later tool calls instead of paying per call. The `day` pass covers all routes except `/premium/*` for 24 h (up to 1000 calls); `day-pro` also covers `/premium/*`. If the pass expires, reaches its limit, or does not cover a premium route, the server falls back to per-call payment. Set `X402_PASS_TOKEN` to reuse a token bought elsewhere. Buying a pass needs `X402_MAX_PAYMENT_USD` of at least `0.50` (day) or `2` (day-pro).
 ## Tools
 | Tool | Endpoint | Price |
 |---|---|---|

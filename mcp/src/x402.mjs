@@ -46,7 +46,8 @@ export function readConfig(env = process.env) {
   if (!Number.isFinite(maxUsd) || maxUsd < 0) problems.push("X402_MAX_PAYMENT_USD must be a non-negative number (USD)");
   if (!USDC[network]) problems.push(`X402_NETWORK ${network} is not supported (use eip155:8453 or eip155:84532)`);
   if (problem) problems.push(problem);
-  return { baseUrl, maxUsd: Number.isFinite(maxUsd) && maxUsd >= 0 ? maxUsd : DEFAULT_MAX_USD, network, timeoutMs, privateKey: key, problems };
+  const passToken = String(env.X402_PASS_TOKEN || "").trim() || null;
+  return { passToken, baseUrl, maxUsd: Number.isFinite(maxUsd) && maxUsd >= 0 ? maxUsd : DEFAULT_MAX_USD, network, timeoutMs, privateKey: key, problems };
 }
 
 async function readBody(res) {
@@ -60,8 +61,10 @@ const usd = (atomic) => Number(atomic) / 10 ** USDC_DECIMALS;
  * request() resolves to { status, ok, body, headers, payment|null } or throws X402Error with a code:
  *   payment_required (no key), price_above_cap, unsupported_payment, bad_payment_challenge, payment_rejected, network_error, config_error
  */
-export function createPayer({ privateKey = null, maxUsd = DEFAULT_MAX_USD, network = DEFAULT_NETWORK, fetchImpl = globalThis.fetch, timeoutMs = 60000, problems = [] } = {}) {
+export function createPayer({ passToken = null, privateKey = null, maxUsd = DEFAULT_MAX_USD, network = DEFAULT_NETWORK, fetchImpl = globalThis.fetch, timeoutMs = 60000, problems = [] } = {}) {
   const account = privateKey ? privateKeyToAccount(privateKey) : null;
+  // Day pass: a bearer token bought from /pass/day or /pass/day-pro, reused on later calls instead of paying per call.
+  let pass = passToken ? { token: passToken, tier: null, expires_at: null } : null;
   const client = account ? x402Client.fromConfig({
     schemes: [{ network, client: new ExactEvmScheme(account) }],
     spendControls: { maxAmountPerPayment: `$${maxUsd}` }, // library-level guard in addition to the explicit check below
@@ -90,10 +93,35 @@ export function createPayer({ privateKey = null, maxUsd = DEFAULT_MAX_USD, netwo
     return { paymentRequired: pr, requirement: req, price_usd: usd(req.amount), body };
   }
 
+  const passInfo = () => (pass ? { tier: pass.tier, expires_at: pass.expires_at } : null);
+  function rememberPass(body) {
+    if (body && typeof body === "object" && typeof body.token === "string" && body.token.startsWith("x402pass.")) {
+      pass = { token: body.token, tier: body.pass || null, expires_at: body.expires_at || null };
+      return true;
+    }
+    return false;
+  }
+
   async function request(url) {
     if (problems.length) throw new X402Error("config_error", problems.join("; "));
+    let passNote = null;
+    if (pass) {
+      const withPass = await get(url, { authorization: `Bearer ${pass.token}` });
+      if (withPass.status !== 402) {
+        const body = await readBody(withPass);
+        if (withPass.status === 200) rememberPass(body);
+        const passRejected = [401, 403, 429].includes(withPass.status) && body && typeof body === "object" && body.pass === true;
+        if (!passRejected) {
+          return { status: withPass.status, ok: withPass.ok, body, headers: withPass.headers, payment: null,
+            pass: { used: true, tier: withPass.headers.get("x-pass-tier"), remaining: withPass.headers.get("x-pass-remaining"), expires_at: withPass.headers.get("x-pass-expires") } };
+        }
+        // Expired, over the call limit, or a day pass on a /premium/* route: drop it (except tier mismatch) and pay per call.
+        passNote = { error: body.error, detail: body.detail };
+        if (withPass.status !== 403) pass = null;
+      }
+    }
     const first = await get(url);
-    if (first.status !== 402) return { status: first.status, ok: first.ok, body: await readBody(first), headers: first.headers, payment: null };
+    if (first.status !== 402) { const body = await readBody(first); if (first.status === 200) rememberPass(body); return { status: first.status, ok: first.ok, body, headers: first.headers, payment: null, ...(passNote ? { pass_note: passNote } : {}) }; }
 
     const ch = await challenge(first);
     const price = { price_usd: ch.price_usd, amount: ch.requirement.amount, asset: ch.requirement.asset, network, pay_to: ch.requirement.payTo };
@@ -124,10 +152,11 @@ export function createPayer({ privateKey = null, maxUsd = DEFAULT_MAX_USD, netwo
       settled: settle ? Boolean(settle.success) : false,
       ...(settle && !settle.success && settle.errorReason ? { error_reason: settle.errorReason } : {}),
     };
-    return { status: paid.status, ok: paid.ok, body, headers: paid.headers, payment };
+    const bought = paid.status === 200 && rememberPass(body);
+    return { status: paid.status, ok: paid.ok, body, headers: paid.headers, payment, ...(bought ? { pass: { bought: true, ...passInfo() } } : {}), ...(passNote ? { pass_note: passNote } : {}) };
   }
 
-  return { address: account?.address || null, request, challenge, get };
+  return { address: account?.address || null, request, challenge, get, currentPass: passInfo };
 }
 
 /** Maps an HTTP result / X402Error to the JSON the MCP tool returns. */
@@ -136,8 +165,9 @@ export function toToolResult(r, { endpoint }) {
     return { isError: true, json: { ok: false, endpoint, error: r.code || "error", message: r.message, ...(r.price ? { price: r.price } : {}) } };
   }
   const notCharged = "No payment was settled (the server only charges successful responses).";
-  if (r.status === 200) return { isError: false, json: { ok: true, endpoint, data: r.body, payment: r.payment } };
+  const passFields = { ...(r.pass ? { pass: r.pass } : {}), ...(r.pass_note ? { pass_note: r.pass_note } : {}) };
+  if (r.status === 200) return { isError: false, json: { ok: true, endpoint, data: r.body, payment: r.payment, ...passFields } };
   const detail = r.body && typeof r.body === "object" ? r.body : { message: r.body };
   const map = { 400: "invalid_params", 404: "not_found", 502: "upstream_unavailable", 503: "service_unavailable", 429: "rate_limited" };
-  return { isError: true, json: { ok: false, endpoint, status: r.status, error: map[r.status] || `http_${r.status}`, detail, note: notCharged, payment: r.payment } };
+  return { isError: true, json: { ok: false, endpoint, status: r.status, error: map[r.status] || `http_${r.status}`, detail, note: notCharged, payment: r.payment, ...passFields } };
 }

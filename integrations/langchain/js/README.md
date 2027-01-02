@@ -1,6 +1,6 @@
 # x402-markettwits-langchain
 
-LangChain.js tools for the [x402 MarketTwits API](https://x402-markettwits-news.onrender.com): 57 pay-per-call endpoints (crypto prices, funding, whales, DEX, Polymarket/Kalshi, US stocks, SEC filings, MarketTwits news, MOEX/CBR data, web search, page text) including the combo briefs `/crypto/brief`, `/stock/brief`, `/macro/brief`, `/polymarket/brief`, `/defi/brief`, `/market/brief`, `/ru/brief`.
+LangChain.js tools for the [x402 MarketTwits API](https://x402-markettwits-news.onrender.com): 59 pay-per-call endpoints (crypto prices, funding, whales, DEX, Polymarket/Kalshi, US stocks, SEC filings, MarketTwits news, MOEX/CBR data, web search, page text) including the combo briefs `/crypto/brief`, `/stock/brief`, `/macro/brief`, `/polymarket/brief`, `/defi/brief`, `/market/brief`, `/ru/brief`.
 
 > **Every paid call costs $0.001–$0.10 in USDC on Base** (x402 v2, exact scheme), paid automatically from the wallet in `X402_PRIVATE_KEY`. Only successful responses are charged; 400/404/502 are free.
 
@@ -13,7 +13,7 @@ export X402_PRIVATE_KEY=0x...   # Base wallet holding USDC
 
 ```ts
 import { createMarketTwitsTools } from "x402-markettwits-langchain";
-const tools = createMarketTwitsTools(); // 58 tools: free catalog + 57 paid routes
+const tools = createMarketTwitsTools(); // 58 tools: free catalog + 59 paid routes
 // pass `tools` to createAgent({ model, tools }) or bindTools(tools)
 ```
 

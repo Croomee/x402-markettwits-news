@@ -13,6 +13,7 @@ license text is in the LICENSE file inside each directory:
   - integrations/langchain/python/ (PyPI: x402-markettwits-langchain)
   - integrations/elizaos/          (npm: plugin-x402-markettwits)
   - integrations/shared/
+  - skills/                          (Agent Skills)
 
 You may use, copy, modify and distribute those packages under the terms
 of the MIT License.

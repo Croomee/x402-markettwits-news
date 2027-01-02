@@ -204,7 +204,7 @@ test("createPaidAnalytics: 402 funnel counters, conversion, JSONL persistence an
   }
 });
 
-test("HTTP paid mode: 5 premium routes return 402 with exact prices, previews work, /stats tracks 402 funnel, /mcp lists 57 tools", async (t) => {
+test("HTTP paid mode: 5 premium routes return 402 with exact prices, previews work, /stats tracks 402 funnel, /mcp lists 59 tools", async (t) => {
   const fac = http.createServer((req, res) => {
     req.resume();
     req.on("end", () => {
@@ -295,7 +295,7 @@ test("HTTP paid mode: 5 premium routes return 402 with exact prices, previews wo
   assert.equal(stats.since_start.funnel.conversion, 0);
   assert.equal(stats.last_24h.funnel.challenges, 5);
 
-  // Remote MCP lists 57 tools including all 5 premium tools
+  // Remote MCP lists 59 tools including all 5 premium tools
   const mcpRes = await fetch(base + "/mcp", {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
@@ -303,7 +303,7 @@ test("HTTP paid mode: 5 premium routes return 402 with exact prices, previews wo
   });
   assert.equal(mcpRes.status, 200);
   const tools = (await mcpRes.json()).result.tools;
-  assert.equal(tools.length, 57);
+  assert.equal(tools.length, 59);
   for (const name of ["get_premium_token_report", "get_premium_company_report", "get_premium_news_signals", "get_premium_macro_weekly", "get_premium_russia_report"]) {
     assert.ok(tools.some((x) => x.name === name), "MCP tool " + name);
   }

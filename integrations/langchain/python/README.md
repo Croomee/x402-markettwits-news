@@ -1,6 +1,6 @@
 # x402 MarketTwits for LangChain (Python)
 
-LangChain tools for the [x402 MarketTwits API](https://x402-markettwits-news.onrender.com): 57 pay-per-call endpoints (crypto, prediction markets, US stocks, SEC filings, MarketTwits news, MOEX/CBR data, web search) including the combo briefs `/crypto/brief`, `/stock/brief`, `/macro/brief`, `/polymarket/brief`, `/defi/brief`, `/market/brief`, `/ru/brief`.
+LangChain tools for the [x402 MarketTwits API](https://x402-markettwits-news.onrender.com): 59 pay-per-call endpoints (crypto, prediction markets, US stocks, SEC filings, MarketTwits news, MOEX/CBR data, web search) including the combo briefs `/crypto/brief`, `/stock/brief`, `/macro/brief`, `/polymarket/brief`, `/defi/brief`, `/market/brief`, `/ru/brief`.
 
 > **Every paid call costs $0.001–$0.10 in USDC on Base** (x402 v2, exact scheme), paid automatically from the wallet in `X402_PRIVATE_KEY`. Only successful responses are charged.
 
@@ -30,7 +30,7 @@ $env:X402_PRIVATE_KEY = "0x..."   # Base wallet holding USDC
 
 ```python
 from x402_markettwits_langchain import create_markettwits_tools
-tools = create_markettwits_tools()  # free catalog tool + 57 paid routes, combo briefs first
+tools = create_markettwits_tools()  # free catalog tool + 59 paid routes, combo briefs first
 # agent = create_agent(model, tools)
 ```
 

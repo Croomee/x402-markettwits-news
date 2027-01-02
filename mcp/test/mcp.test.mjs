@@ -23,7 +23,7 @@ function mockApi({ amount = "1500", afterPay = null, routes = {} } = {}) {
     const u = new URL(url), h = Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
     seen.calls.push({ path: u.pathname, query: u.search, paid: Boolean(h["payment-signature"]) });
     if (u.pathname === "/openapi.json") return json(200, bundledSpec());
-    if (routes[u.pathname]) return routes[u.pathname](u);
+    if (routes[u.pathname]) { const rr = routes[u.pathname](u); if (rr) return rr; }
     if (!h["payment-signature"]) {
       const ch = structuredClone(CHALLENGE);
       ch.resource.url = url; ch.accepts[0].amount = amount;
@@ -49,13 +49,13 @@ async function connect(env, api) {
   return { client, call, tools, address, specSource };
 }
 
-test("snapshot -> 57 tools with prices, unique names, required params", () => {
+test("snapshot -> 59 tools with prices, unique names, required params", () => {
   const tools = specToTools(bundledSpec());
-  assert.equal(tools.length, 57);
-  assert.equal(new Set(tools.map((t) => t.name)).size, 57);
+  assert.equal(tools.length, 59);
+  assert.equal(new Set(tools.map((t) => t.name)).size, 59);
   for (const t of tools) {
     assert.match(t.name, /^[a-z][a-z0-9_]{2,63}$/);
-    assert.ok(t.price_usd > 0 && t.price_usd <= 0.15, t.name);
+    assert.ok(t.price_usd > 0 && t.price_usd <= (t.path.startsWith("/pass/") ? 2 : 0.15), t.name);
     assert.ok(t.description.includes(`$${t.price_usd} USDC`), t.name);
   }
   const byPath = Object.fromEntries(tools.map((t) => [t.path, t]));
@@ -88,17 +88,17 @@ test("config: key validation never echoes the key; cap default 0.10", () => {
   assert.equal(readPrivateKey({ X402_PRIVATE_KEY: k.slice(2) }).key, k, "0x prefix optional");
 });
 
-test("tools/list over MCP: 57 tools, live spec preferred, bundled fallback", async () => {
+test("tools/list over MCP: 59 tools, live spec preferred, bundled fallback", async () => {
   const live = await connect({}, mockApi());
   const { tools } = await live.client.listTools();
-  assert.equal(tools.length, 57);
+  assert.equal(tools.length, 59);
   assert.equal(live.specSource, "live");
   const quote = tools.find((t) => t.name === "get_moex_quote");
   assert.deepEqual(quote.inputSchema.required, ["ticker"]);
   assert.equal(quote.annotations.readOnlyHint, true);
   const down = await connect({}, { fetchImpl: async () => { throw new Error("offline"); } });
   assert.equal(down.specSource, "bundled");
-  assert.equal((await down.client.listTools()).tools.length, 57);
+  assert.equal((await down.client.listTools()).tools.length, 59);
 });
 
 test("no key: clear payment_required error with the price, nothing signed", async () => {
@@ -177,4 +177,36 @@ test("default cap allows premium calls up to $0.10 and honors X402_MAX_PAYMENT_U
     if (ok) { assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(api.seen.payments.length, 1); }
     else { assert.equal(r.error, "price_above_cap"); assert.equal(api.seen.payments.length, 0); }
   }
+});
+
+test("day pass: buying a pass stores the token and later calls reuse it without paying", async () => {
+  const KEY = "0x" + "11".repeat(32);
+  const TOKEN = "x402pass.payload.sig";
+  const seen = [];
+  const api = mockApi({ routes: {
+    "/pass/day": () => undefined,
+  } });
+  const fetchImpl = async (url, init = {}) => {
+    const u = new URL(url);
+    const h = Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+    seen.push({ path: u.pathname, auth: h.authorization || null, paid: Boolean(h["payment-signature"]) });
+    if (u.pathname === "/openapi.json") return api.fetchImpl(url, init);
+    if (h.authorization === "Bearer " + TOKEN) return new Response(JSON.stringify({ count: 0, items: [] }), { status: 200, headers: { "content-type": "application/json", "x-pass-tier": "day", "x-pass-remaining": "998" } });
+    if (u.pathname === "/pass/day" && h["payment-signature"]) return new Response(JSON.stringify({ pass: "day", token: TOKEN, expires_at: "2027-01-03T00:00:00Z" }), { status: 200, headers: { "content-type": "application/json" } });
+    return api.fetchImpl(url, init);
+  };
+  const { createPayer } = await import("../src/x402.mjs");
+  const payer = createPayer({ privateKey: KEY, maxUsd: 1, fetchImpl });
+  const buy = await payer.request(BASE + "/pass/day");
+  assert.equal(buy.status, 200);
+  assert.equal(buy.pass.bought, true);
+  const next = await payer.request(BASE + "/news/latest?limit=1");
+  assert.equal(next.status, 200);
+  assert.equal(next.payment, null);
+  assert.equal(next.pass.used, true);
+  assert.equal(seen.filter((s) => s.path === "/news/latest" && s.paid).length, 0);
+
+  const preloaded = createPayer({ privateKey: KEY, maxUsd: 0.1, passToken: TOKEN, fetchImpl });
+  const r = await preloaded.request(BASE + "/crypto/price?symbol=BTC");
+  assert.equal(r.pass.used, true);
 });

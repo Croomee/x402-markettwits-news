@@ -1,6 +1,6 @@
 # x402-markettwits-news
 
-x402-paid market intelligence API for AI agents (57 paid endpoints, USDC on Base). **Unique data you rarely find elsewhere:** real-time English translations of MarketTwits (`t.me/markettwits`) Russian-language market news, Russian market feeds (Bank of Russia CBR FX & key rate, Moscow Exchange MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and **5 premium research reports** (`/premium/token-report`, `/premium/company-report`, `/premium/news-signals`, `/premium/macro-weekly`, `/premium/russia-report`). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.
+x402-paid market intelligence API for AI agents (59 paid endpoints, USDC on Base). **Unique data you rarely find elsewhere:** real-time English translations of MarketTwits (`t.me/markettwits`) Russian-language market news, Russian market feeds (Bank of Russia CBR FX & key rate, Moscow Exchange MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and **5 premium research reports** (`/premium/token-report`, `/premium/company-report`, `/premium/news-signals`, `/premium/macro-weekly`, `/premium/russia-report`). Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.
 Built with Express and the official x402 v2 packages (`@x402/express`, `@x402/core`, `@x402/evm`).
 
 ## Listed on
@@ -27,6 +27,22 @@ Ready-made agent workflows with exact routes, call frequency, cost estimates and
 | [Stock watchlist and SEC filings monitor](docs/recipes.md#8-stock-watchlist-and-sec-filings-monitor) | $0.036 | $1.08 |
 | [Premium token due-diligence & news-signal desk](docs/recipes.md#9-premium-token-due-diligence--news-signal-desk) | $0.15 | $4.50 |
 | [Russian-market & macro intelligence desk](docs/recipes.md#10-russian-market--macro-intelligence-desk) | $0.18 | $5.40 |
+
+## Day pass
+
+One x402 payment buys a bearer token that replaces per-call payments for 24 hours:
+
+| Route | Price | Covers | Validity | Calls |
+|---|---:|---|---|---:|
+| `GET /pass/day` | $0.50 | all paid routes except `/premium/*` | 24 h | up to 1000 |
+| `GET /pass/day-pro` | $2.00 | all paid routes including `/premium/*` | 24 h | up to 1000 |
+
+The purchase response contains `token`. Send it on later calls as `Authorization: Bearer <token>` or `X-Pass: <token>`; the response then has `X-Pass-Tier`, `X-Pass-Remaining` and `X-Pass-Expires` headers and no payment is taken. Passes cannot buy another pass. Errors are JSON: 401 `pass_expired` / `pass_invalid`, 403 `pass_tier_insufficient` (a `day` pass on `/premium/*`) or `pass_not_applicable`, 429 `pass_limit_reached`. Tokens are HMAC-signed and stateless; the per-token call counter is kept in memory and resets on a restart. Set `PASS_SECRET` (see Configuration). `GET /stats` reports pass usage under `passes` and `funnel.pass_calls`. When a pass beats per-call payment: see [docs/recipes.md](docs/recipes.md#day-pass-when-a-pass-beats-per-call-payment).
+
+## Agent skills and Claude / ChatGPT
+
+- [skills/](skills/): Agent Skills (`market-news-brief`, `crypto-token-due-diligence`, `russia-market-monitor`), MIT licensed.
+- [docs/claude-chatgpt.md](docs/claude-chatgpt.md): using the API from Claude and ChatGPT through Coinbase Wallet MCP, or with our MCP server.
 
 ## Endpoints
 | Route | Access | Notes |
@@ -169,6 +185,8 @@ the translator are logged and retried on the next run; they never crash the serv
 | `FACILITATOR_URL` | `https://x402.org/facilitator` | used only without CDP keys |
 | `NEWS_PRICE` | `$0.0015` | price of `/news/latest`, `/news/important`, `/news/search` (was `PRICE`, renamed) |
 | `INGEST_TOKEN` | — | enables `POST /ingest` |
+| `PASS_SECRET` | — | HMAC key for day-pass tokens; if unset, a stable key is derived from `INGEST_TOKEN` / `CDP_API_KEY_SECRET` and a warning is logged |
+| `PASS_MAX_CALLS` | `1000` | calls allowed per day pass |
 | `PORT` / `HOST` | `4021` / `0.0.0.0` | Render sets `PORT` |
 | `NEWS_FILE` | `data/news.jsonl` | |
 | `PUBLIC_URL` | — | `servers[0].url` in `/openapi.json`; default = request proto/host |
@@ -220,7 +238,7 @@ allow-list). Keep the token secret, rotate it with `--reset-token`, and put it b
 ## Remote MCP endpoint (`POST /mcp`)
 The server also speaks MCP directly over Streamable HTTP at **https://x402-markettwits-news.onrender.com/mcp** (JSON-RPC 2.0, JSON responses, stateless):
 - `GET /mcp` - free JSON discovery card (endpoint URL, methods, tool count, auto-paying client).
-- `POST /mcp` with `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` - `initialize`, `ping`, `tools/list` (57 tools, same names as the npm package) and `notifications/initialized` (202) are free.
+- `POST /mcp` with `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` - `initialize`, `ping`, `tools/list` (59 tools, same names as the npm package) and `notifications/initialized` (202) are free.
 - `tools/call` forwards to the matching paid GET route, passing through the `PAYMENT-SIGNATURE` (or `X-PAYMENT`) header of the POST. Paid 200 -> tool result with the JSON; unpaid 402 -> tool result with `isError: true` and the x402 `paymentRequired` challenge (price, payTo, network) plus instructions. Clients that cannot attach payment headers can use `npx -y x402-markettwits-mcp`, which pays automatically.
 
 ## Response cache (`X-Cache`)
@@ -228,7 +246,7 @@ Hot paid routes cache successful upstream JSON in memory for a few seconds: 15 s
 
 ## MCP server (`mcp/`)
 `mcp/` is a separate, publish-ready npm package: **`x402-markettwits-mcp`**. It is a stdio MCP server with one tool
-per paid endpoint (57 listed; 4 Wildberries routes are hidden from discovery while the WB parser is offline); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
+per paid endpoint (59 listed; 4 Wildberries routes are hidden from discovery while the WB parser is offline); the tools are generated from the live `/openapi.json` at startup, falling back to a bundled
 snapshot. Calls are auto-paid with `@x402/fetch` + `@x402/evm` from `X402_PRIVATE_KEY`, capped at
 `X402_MAX_PAYMENT_USD` (default $0.10) per call. Premium reports cost up to $0.10 per call and are allowed by the default cap. Setting `X402_MAX_PAYMENT_USD=0.02` restricts the client to cheap routes (all non-premium routes cost $0.015 or less). Any payment above the cap is refused before signing. See [mcp/README.md](mcp/README.md). It is not part of the Render build
 (the root `npm ci` ignores it).

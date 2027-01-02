@@ -54,7 +54,7 @@ test("every paid route returns a 402 resource description of at most 450 charact
       if (op && typeof op === "object" && op.responses?.["402"]) paid.push({ p, method, op });
     }
   }
-  assert.equal(paid.length, 57);
+  assert.equal(paid.length, 59);
   for (const h of HIDDEN) assert.equal(spec.paths[h], undefined, h + " must stay hidden");
 
   const check = async (p, method, u) => {

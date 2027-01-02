@@ -115,6 +115,6 @@ def test_default_cap_allows_premium_and_env_overrides(amount, env, ok):
 
 def test_bundled_premium_routes():
     eps = {e["path"]: e for e in list_endpoints()}
-    assert len(eps) == 57
+    assert len(eps) == 59
     for p in ["/premium/token-report", "/premium/company-report", "/premium/news-signals", "/premium/macro-weekly", "/premium/russia-report"]:
         assert p in eps

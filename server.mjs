@@ -50,6 +50,7 @@ import {
   russiaReportInputError, premiumRussiaReport,
 } from "./premium.mjs";
 import { createPreviewStore, createRateLimiter, buildPreview, isPreviewRequest } from "./preview.mjs";
+import { createPassManager, resolvePassSecret, tierForPassPath } from "./pass.mjs";
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1375,6 +1376,18 @@ const PAID_ROUTES = [
       telegram: { channels_ok: ["markettwits", "cbrstocks", "bitkogan"], count: 9, highlights: [{ channel: "markettwits", id: 390100, text: "IMOEX opens higher led by financials" }] },
       sources_ok: ["key_rate", "fx", "moex_index", "moex_movers", "fuel", "telegram", "news"], partial: false, errors: {} },
     extraResponses: { 502: { description: "Fewer than 2 Russian-market sources answered. The x402 payment is not settled." } } },
+  { path: "/pass/day", price: "$0.50", operationId: "buyDayPass", summary: "Day pass: 24 h of paid routes (except premium) for $0.50, up to 1000 calls", tags: ["passes"],
+    description: "Buy a 24-hour day pass for $0.50 USDC: returns a bearer token valid for 24 h on all paid routes except /premium/*, up to 1000 calls, instead of paying per call. Send it as Authorization: Bearer <token> or X-Pass: <token>. Worth it from about 100+ calls per day. Use this when an agent polls news, prices or alerts many times a day.",
+    params: {}, required: [], example: {},
+    outputSchema: { type: "object", required: ["pass", "token", "expires_at", "max_calls"], properties: { pass: { type: "string" }, token: { type: "string" }, token_type: { type: "string" }, expires_at: { type: "string" }, valid_for_seconds: { type: "integer" }, max_calls: { type: "integer" }, payer: { type: ["string", "null"] }, covers: { type: "string" }, usage: { type: "object" } } },
+    ok200: "Day pass token (valid 24 h, up to 1000 calls on non-premium paid routes)",
+    outputExample: { pass: "day", token: "x402pass.<payload>.<signature>", token_type: "Bearer", expires_at: "2027-01-03T03:00:00.000Z", valid_for_seconds: 86400, max_calls: 1000, payer: "0x0000000000000000000000000000000000000001", covers: "All paid routes except /premium/* and /pass/*.", usage: { headers: ["Authorization: Bearer <token>", "X-Pass: <token>"] } } },
+  { path: "/pass/day-pro", price: "$2.00", operationId: "buyDayProPass", summary: "Day pass Pro: 24 h of all paid routes including premium for $2.00, up to 1000 calls", tags: ["passes"],
+    description: "Buy a 24-hour Pro day pass for $2.00 USDC: returns a bearer token valid for 24 h on all paid routes, including the /premium/* research reports, up to 1000 calls, instead of paying per call. Send it as Authorization: Bearer <token> or X-Pass: <token>. Use this when an agent calls premium reports or many routes repeatedly during a day.",
+    params: {}, required: [], example: {},
+    outputSchema: { type: "object", required: ["pass", "token", "expires_at", "max_calls"], properties: { pass: { type: "string" }, token: { type: "string" }, token_type: { type: "string" }, expires_at: { type: "string" }, valid_for_seconds: { type: "integer" }, max_calls: { type: "integer" }, payer: { type: ["string", "null"] }, covers: { type: "string" }, usage: { type: "object" } } },
+    ok200: "Pro day pass token (valid 24 h, up to 1000 calls on all paid routes including /premium/*)",
+    outputExample: { pass: "day-pro", token: "x402pass.<payload>.<signature>", token_type: "Bearer", expires_at: "2027-01-03T03:00:00.000Z", valid_for_seconds: 86400, max_calls: 1000, payer: "0x0000000000000000000000000000000000000001", covers: "All paid routes, including /premium/* (not /pass/*).", usage: { headers: ["Authorization: Bearer <token>", "X-Pass: <token>"] } } },
 ];
 const LIST_OUTPUT_SCHEMA_EARLY = { type: "object", required: ["count", "items"], properties: { count: { type: "integer" }, items: { type: "array", items: NEWS_ITEM_SCHEMA } } };
 for (const r of PAID_ROUTES) {
@@ -1486,7 +1499,7 @@ app.get("/openapi.json", async (req, res) => {
         "Russian market data (Bank of Russia CBR FX & key rate, MOEX quotes/indices/movers, Rosstat fuel prices), public Telegram market channel search, and premium research reports " +
         "(/premium/token-report, /premium/company-report, /premium/news-signals, /premium/macro-weekly, /premium/russia-report). " +
         "Also includes crypto prices/funding/whales/derivatives/DEX, US stocks & SEC EDGAR filings, Polymarket/Kalshi prediction markets, combo briefs, web search/extraction, AI text tools and weather.",
-      "x-guidance": `Fifty-seven paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
+      "x-guidance": `Fifty-nine paid endpoints via x402 (USDC, scheme exact, network ${NETWORK}` +
         `${paid ? `, payTo ${PAY_TO}` : ""}). Feed endpoints, ${PRICE} each: ` +
         `Start here: GET /search/web?q=QUERY ($0.005) web search; GET /page/text?url=URL ($0.006) page text extraction; ` +
         `GET /crypto/price ($0.001), /crypto/funding ($0.003), /crypto/whales ($0.005), /crypto/derivatives ($0.004), /crypto/dex ($0.003), /crypto/sentiment ($0.002); ` +
@@ -1935,6 +1948,12 @@ app.get("/admin/product-probe", async (req, res) => {
   catch (e) { res.json({ ok: false, ms: Date.now() - t, error: e.detail || e.message, attempts: e.attempts || [] }); }
 });
 
+// ---------- day pass (see pass.mjs) ----------
+const passSecret = resolvePassSecret(process.env);
+if (passSecret.warning) console.warn("[day-pass] " + passSecret.warning);
+const passMaxCalls = Number(process.env.PASS_MAX_CALLS) > 0 ? Math.floor(Number(process.env.PASS_MAX_CALLS)) : 1000;
+const passManager = createPassManager({ secret: passSecret.secret, maxCalls: passMaxCalls });
+
 // ---------- free preview (never paid): GET /preview?path=/route or GET <paid route>?preview=1 ----------
 const previewStore = createPreviewStore();
 const previewLimit = createRateLimiter({ limit: Number(process.env.PREVIEW_RATE_LIMIT || 60), windowMs: 60_000 });
@@ -1959,7 +1978,7 @@ app.use((req, res, next) => {
 // ---------- free public paid-call aggregates (no payer addresses) ----------
 const paidAnalytics = createPaidAnalytics({ file: path.resolve(HERE, process.env.PAID_STATS_FILE || "data/paid-calls.jsonl") });
 paidAnalytics.load();
-app.get("/stats", (_req, res) => res.set("Access-Control-Allow-Origin", "*").set("Cache-Control", "no-store").json(paidAnalytics.stats()));
+app.get("/stats", (_req, res) => res.set("Access-Control-Allow-Origin", "*").set("Cache-Control", "no-store").json({ ...paidAnalytics.stats(), passes: passManager.statsSnapshot() }));
 // new batch + combo routes: invalid input -> 400 before payment; nothing given and no payment -> 402 (discovery probes).
 app.get("/crypto/prices", (req, res, next) => {
   if (!anyPresent(req, ["symbols", "symbol", "currency"]) && !hasPayment(req)) return next();
@@ -2045,6 +2064,12 @@ if (MODE === "paid") {
       },
     };
   }
+  // Day pass: a valid bearer token skips the x402 payment for covered paid routes (expired/invalid -> 401, tier -> 403, limit -> 429).
+  app.use(passManager.middleware({
+    isPaidPath: (p) => PAID_PATHS.has(p),
+    isPreview: isPreviewRequest,
+    onUse: ({ route }) => paidAnalytics.recordFunnel({ route, event: "pass_use" }),
+  }));
   // 402 funnel tracker: counts unpaid 402 challenges, payment attempts, and pre-verify payment failures on paid routes (no IPs or payer addresses).
   app.use((req, res, next) => {
     if (req.method !== "GET" || !ROUTES_BY_PATH.has(req.path) || isPreviewRequest(req)) return next();
@@ -2071,7 +2096,8 @@ if (MODE === "paid") {
     });
     return next();
   });
-  app.use(paymentMiddleware(routes, resourceServer));
+  const x402Paywall = paymentMiddleware(routes, resourceServer);
+  app.use((req, res, next) => (req.passAuth ? next() : x402Paywall(req, res, next)));
 } else {
   app.use((_req, res, next) => { res.set("X-Dev-Mode", "unpaid"); next(); });
 }
@@ -2086,6 +2112,15 @@ function parseLimit(v) {
   return Math.min(limit, 50);
 }
 const sendItems = (res, items) => res.json({ count: items.length, items: items.map(publicItem) });
+
+// Day pass purchase: the token is issued only after the x402 payment was verified; it is settled only if this handler answers < 400.
+for (const passPath of ["/pass/day", "/pass/day-pro"]) {
+  app.get(passPath, (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (MODE !== "paid") return res.json({ pass: tierForPassPath(passPath), token: null, note: "DEV_MODE: payments are disabled, so no pass is issued." });
+    res.json(passManager.purchaseResponse(tierForPassPath(passPath), req));
+  });
+}
 
 app.get("/news/latest", (req, res) => sendItems(res, readNews().slice(0, parseLimit(req.query.limit))));
 
@@ -2430,7 +2465,7 @@ let httpServer = null;
 const serverPort = () => httpServer?.address()?.port || PORT;
 const publicBase = (req) => PUBLIC_URL || (req.host ? `${req.protocol}://${req.host}` : DEFAULT_PUBLIC_URL);
 const MCP_CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID, PAYMENT-SIGNATURE, X-PAYMENT",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID, PAYMENT-SIGNATURE, X-PAYMENT, X-Pass",
   "Access-Control-Expose-Headers": "Mcp-Session-Id, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE" };
 app.options("/mcp", (_req, res) => res.set(MCP_CORS).sendStatus(204));
 app.get("/mcp", async (req, res) => {
@@ -2446,7 +2481,7 @@ app.post("/mcp", express.json({ limit: "1mb", type: ["application/json", "applic
     localBase: `http://127.0.0.1:${serverPort()}`,
     publicUrl: publicBase(req),
     fetchImpl: paidAnalytics.traffic.mcpFetch(req),
-    paymentHeaders: { "payment-signature": req.get("payment-signature"), "x-payment": req.get("x-payment") },
+    paymentHeaders: { "payment-signature": req.get("payment-signature"), "x-payment": req.get("x-payment"), authorization: req.get("authorization"), "x-pass": req.get("x-pass") },
   };
   const body = req.body;
   if (Array.isArray(body)) { // JSON-RPC batch

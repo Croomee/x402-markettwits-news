@@ -1,6 +1,6 @@
 # plugin-x402-markettwits
 
-ElizaOS plugin for the [x402 MarketTwits API](https://x402-markettwits-news.onrender.com): 57 pay-per-call endpoints (crypto prices, funding, whales, DEX, Polymarket/Kalshi, US stocks, SEC filings, MarketTwits news, MOEX/CBR data, web search, page text) including the combo briefs `/crypto/brief`, `/stock/brief`, `/macro/brief`, `/polymarket/brief`, `/defi/brief`, `/market/brief`, `/ru/brief`. Works with ElizaOS 1.x and 2.x.
+ElizaOS plugin for the [x402 MarketTwits API](https://x402-markettwits-news.onrender.com): 59 pay-per-call endpoints (crypto prices, funding, whales, DEX, Polymarket/Kalshi, US stocks, SEC filings, MarketTwits news, MOEX/CBR data, web search, page text) including the combo briefs `/crypto/brief`, `/stock/brief`, `/macro/brief`, `/polymarket/brief`, `/defi/brief`, `/market/brief`, `/ru/brief`. Works with ElizaOS 1.x and 2.x.
 
 > **Every paid call costs $0.001–$0.10 in USDC on Base** (x402 v2, exact scheme), paid automatically from the wallet in `X402_PRIVATE_KEY`. Only successful responses are charged; 400/404/502 are free.
 

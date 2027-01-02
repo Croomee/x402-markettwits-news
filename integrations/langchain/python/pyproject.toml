@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "x402-markettwits-langchain"
-version = "0.2.0"
-description = "LangChain tools for the x402 MarketTwits API: 57 pay-per-call market, crypto, prediction-market, stock, SEC, news and web endpoints plus combo briefs and premium reports (up to $0.10; default spend cap $0.10 per call; X402_MAX_PAYMENT_USD=0.02 restricts to cheap routes), paid automatically in USDC on Base via x402."
+version = "0.2.1"
+description = "LangChain tools for the x402 MarketTwits API: 59 pay-per-call market, crypto, prediction-market, stock, SEC, news and web endpoints plus combo briefs and premium reports (up to $0.10; default spend cap $0.10 per call; X402_MAX_PAYMENT_USD=0.02 restricts to cheap routes), paid automatically in USDC on Base via x402."
 readme = { file = "README.md", content-type = "text/markdown" }
 license = "MIT"
 license-files = ["LICENSE"]

@@ -12,7 +12,7 @@ import { createTrafficAnalytics } from "./funnel-traffic.mjs";
 const DAY_MS = 24 * 3600e3;
 const round6 = (n) => Math.round(n * 1e6) / 1e6;
 const round4 = (n) => Math.round(n * 1e4) / 1e4;
-const FUNNEL_EVENTS = new Set(["challenge", "attempt", "failed", "settled"]);
+const FUNNEL_EVENTS = new Set(["challenge", "attempt", "failed", "settled", "pass_use"]);
 
 export function createPaidAnalytics({ file = null, maxRecords = 50_000, now = () => Date.now(), log = console } = {}) {
   let records = [];      // settled payments: { t, ts, route, price_usd, payer, tx, cache }
@@ -91,19 +91,21 @@ export function createPaidAnalytics({ file = null, maxRecords = 50_000, now = ()
     for (const r of paidList) entry(r.route).settled++;
     for (const f of fList) {
       const e = entry(f.route);
+      if (f.event === "pass_use") { e.pass_calls = (e.pass_calls || 0) + 1; continue; }
       if (f.event === "challenge") e.challenges++;
       else if (f.event === "attempt") e.attempts++;
       else if (f.event === "failed") e.failed++;
       else if (f.event === "settled") e.settled++;
     }
-    let challenges = 0, attempts = 0, settled = 0, failed = 0;
+    let challenges = 0, attempts = 0, settled = 0, failed = 0, passCalls = 0;
     const routes = [...byRoute.values()].map((e) => {
-      challenges += e.challenges; attempts += e.attempts; settled += e.settled; failed += e.failed;
+      e.pass_calls = e.pass_calls || 0;
+      challenges += e.challenges; attempts += e.attempts; settled += e.settled; failed += e.failed; passCalls += e.pass_calls;
       const denom = Math.max(e.challenges, e.attempts);
       return { ...e, conversion: denom > 0 ? round4(e.settled / denom) : 0 };
     }).sort((a, b) => b.challenges - a.challenges || b.attempts - a.attempts || b.settled - a.settled || a.route.localeCompare(b.route));
     const denom = Math.max(challenges, attempts);
-    return { challenges, attempts, settled, failed, conversion: denom > 0 ? round4(settled / denom) : 0, routes };
+    return { challenges, attempts, settled, failed, pass_calls: passCalls, conversion: denom > 0 ? round4(settled / denom) : 0, routes };
   }
 
   function aggregate(list, fList, trafficStats) {
